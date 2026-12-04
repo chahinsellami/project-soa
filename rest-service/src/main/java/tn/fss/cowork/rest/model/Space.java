@@ -7,7 +7,8 @@ import java.math.BigDecimal;
 
 /**
  * MODEL - A space you can book (desk, meeting room...). One object = one row of the "space" table.
- * Same annotations as Member: JPA for the database, Bean Validation for the JSON input.
+ * Same kinds of annotations as Reservation (see the comments there): JPA for the database,
+ * Bean Validation for the JSON input.
  */
 @Entity
 @Table(name = "space")

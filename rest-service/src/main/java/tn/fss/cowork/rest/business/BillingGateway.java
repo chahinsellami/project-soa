@@ -2,6 +2,7 @@ package tn.fss.cowork.rest.business;
 
 import jakarta.xml.ws.WebServiceException;
 import tn.fss.cowork.rest.model.Reservation;
+import tn.fss.cowork.rest.model.Space;
 import tn.fss.cowork.soapclient.BillingClient;
 import tn.fss.cowork.soapclient.generated.BillingFault;
 import tn.fss.cowork.soapclient.generated.Invoice;
@@ -14,15 +15,15 @@ import tn.fss.cowork.soapclient.generated.Plan;
  */
 public class BillingGateway {
 
-    public Invoice createInvoice(Reservation reservation) {
+    public Invoice createInvoice(Reservation reservation, Space space) {
         // 1. Copy the reservation into the SOAP request object
         InvoiceRequest request = new InvoiceRequest();
         request.setReservationId(reservation.id);
-        request.setMemberName(reservation.member.fullName);
-        request.setMemberEmail(reservation.member.email);
-        request.setPlan(Plan.valueOf(reservation.member.plan.name()));   // our enum -> the generated enum
-        request.setSpaceName(reservation.space.name);
-        request.setHourlyRate(reservation.space.hourlyRate);
+        request.setMemberName(reservation.memberName);
+        request.setMemberEmail(reservation.memberEmail);
+        request.setPlan(Plan.valueOf(reservation.plan.name()));   // our enum -> the generated enum
+        request.setSpaceName(space.name);
+        request.setHourlyRate(space.hourlyRate);
         request.setStart(reservation.start.toString());
         request.setEnd(reservation.end.toString());
 

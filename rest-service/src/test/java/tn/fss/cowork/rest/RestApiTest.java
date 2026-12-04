@@ -30,9 +30,9 @@ class RestApiTest {
 
     @BeforeAll
     static void start() throws Exception {
-        System.setProperty("db.url", "jdbc:h2:mem:cowork;MODE=MySQL;DB_CLOSE_DELAY=-1");
-        System.setProperty("db.user", "sa");
-        System.setProperty("db.schema", "create-drop");
+        System.setProperty("jakarta.persistence.jdbc.url", "jdbc:h2:mem:cowork;MODE=MySQL;DB_CLOSE_DELAY=-1");
+        System.setProperty("jakarta.persistence.jdbc.user", "sa");
+        System.setProperty("hibernate.hbm2ddl.auto", "create-drop");   // H2 builds the tables from the entities
         System.setProperty("billing.url", "http://localhost:18081/billing");
         soap = Endpoint.publish("http://localhost:18081/billing", new BillingService());
         tomcat = RestServer.start(PORT);
@@ -62,28 +62,29 @@ class RestApiTest {
 
     @Test
     void fullCrudWithBusinessRulesAndSoapInvoice() throws Exception {
-        // Create
+        // Create a space
         Res space = call("POST", "/spaces", "{\"name\":\"Room A\",\"kind\":\"MEETING_ROOM\",\"capacity\":6,\"hourlyRate\":20.000}");
         assertEquals(201, space.status(), space.body());
-        Res member = call("POST", "/members", "{\"fullName\":\"Ines Kammoun\",\"email\":\"ines@example.tn\",\"plan\":\"STUDENT\"}");
-        assertEquals(201, member.status(), member.body());
-        long s = space.id(), m = member.id();
+        long s = space.id();
 
         // Validation and consistency
-        assertEquals(400, call("POST", "/members", "{\"fullName\":\"X\",\"email\":\"not-an-email\",\"plan\":\"STUDENT\"}").status());
-        assertEquals(400, call("POST", "/members", "{\"fullName\":\"Bad Plan\",\"email\":\"b@example.tn\",\"plan\":\"GOLD\"}").status());
-        assertEquals(409, call("POST", "/members", "{\"fullName\":\"Copy\",\"email\":\"INES@example.tn\",\"plan\":\"MONTHLY\"}").status());
-        assertEquals(404, call("GET", "/members/999", null).status());
+        assertEquals(400, call("POST", "/spaces", "{\"name\":\"Big\",\"kind\":\"DESK\",\"capacity\":500,\"hourlyRate\":5}").status());
+        assertEquals(400, call("POST", "/spaces", "{\"name\":\"Bad\",\"kind\":\"KITCHEN\",\"capacity\":5,\"hourlyRate\":5}").status());
+        assertEquals(409, call("POST", "/spaces", "{\"name\":\"Room A\",\"kind\":\"DESK\",\"capacity\":1,\"hourlyRate\":5}").status(), "same name");
+        assertEquals(404, call("GET", "/spaces/999", null).status());
 
-        String booking = "{\"memberId\":" + m + ",\"spaceId\":" + s + ",\"start\":\"2026-12-20T09:00:00\",\"end\":\"2026-12-20T11:00:00\",\"attendees\":%d}";
+        // Reservations: overlap and capacity rules
+        String booking = "{\"memberName\":\"Ines Kammoun\",\"memberEmail\":\"ines@example.tn\",\"plan\":\"STUDENT\","
+                + "\"spaceId\":" + s + ",\"start\":\"2026-12-20T09:00:00\",\"end\":\"2026-12-20T11:00:00\",\"attendees\":%d}";
         Res res = call("POST", "/reservations", booking.formatted(4));
         assertEquals(201, res.status(), res.body());
         long r = res.id();
         assertEquals(409, call("POST", "/reservations", booking.formatted(2)).status(), "overlap");
         assertEquals(400, call("POST", "/reservations", booking.formatted(50)).status(), "over capacity");
+        assertEquals(400, call("POST", "/reservations", booking.replace("ines@example.tn", "not-an-email").formatted(1)).status());
 
         // Read / Update
-        assertEquals(200, call("GET", "/reservations?spaceId=" + s, null).status());
+        assertEquals(200, call("GET", "/reservations", null).status());
         Res renamed = call("PUT", "/spaces/" + s, "{\"name\":\"Room Olive\",\"kind\":\"MEETING_ROOM\",\"capacity\":6,\"hourlyRate\":25.000}");
         assertEquals(200, renamed.status());
         assertTrue(renamed.body().contains("Room Olive"));
@@ -94,10 +95,9 @@ class RestApiTest {
         assertTrue(invoice.body().contains("\"total\":41.650"), invoice.body()); // 2h x 25 = 50, -30% = 35, +19% VAT
         assertEquals(409, call("POST", "/reservations/" + r + "/invoice", null).status());
 
-        // Delete: a member with reservations cannot be removed
-        assertEquals(409, call("DELETE", "/members/" + m, null).status());
+        // Delete
         assertEquals(204, call("DELETE", "/reservations/" + r, null).status());
-        assertEquals(204, call("DELETE", "/members/" + m, null).status());
-        assertEquals(404, call("GET", "/members/" + m, null).status());
+        assertEquals(404, call("GET", "/reservations/" + r, null).status());
+        assertEquals(204, call("DELETE", "/spaces/" + s, null).status());
     }
 }

@@ -4,17 +4,14 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.function.Function;
 
 /**
  * BUSINESS - Access to the database with JPA.
  *
  * The settings (MySQL address, user, password) are in src/main/resources/META-INF/persistence.xml.
- * They can be changed without touching the code:
- *   system property  -Ddb.url=...  -Ddb.user=...  -Ddb.password=...
- *   or environment   DB_URL, DB_USER, DB_PASSWORD
+ * They can be changed when starting, without touching the code, e.g.
+ *   -Djakarta.persistence.jdbc.url=jdbc:mysql://otherhost:3306/cowork  -Djakarta.persistence.jdbc.password=secret
  */
 public final class Database {
 
@@ -27,12 +24,8 @@ public final class Database {
     /** Opens the persistence unit "cowork" the first time it is needed. */
     public static synchronized EntityManagerFactory factory() {
         if (factory == null) {
-            Map<String, String> settings = new HashMap<>();
-            copySetting(settings, "jakarta.persistence.jdbc.url", "db.url", "DB_URL");
-            copySetting(settings, "jakarta.persistence.jdbc.user", "db.user", "DB_USER");
-            copySetting(settings, "jakarta.persistence.jdbc.password", "db.password", "DB_PASSWORD");
-            copySetting(settings, "hibernate.hbm2ddl.auto", "db.schema", "DB_SCHEMA");
-            factory = Persistence.createEntityManagerFactory("cowork", settings);
+            // the -D settings given at start replace the values of persistence.xml
+            factory = Persistence.createEntityManagerFactory("cowork", System.getProperties());
         }
         return factory;
     }
@@ -43,7 +36,7 @@ public final class Database {
      *   - if it throws an error, every change is cancelled (rollback)
      *
      * It is used like this in the services:
-     *     Member m = Database.inTransaction(em -> em.find(Member.class, id));
+     *     Space s = Database.inTransaction(em -> em.find(Space.class, id));
      * "em" is the EntityManager: the JPA object that reads and writes the entities.
      */
     public static <T> T inTransaction(Function<EntityManager, T> work) {
@@ -61,12 +54,5 @@ public final class Database {
         } finally {
             em.close();
         }
-    }
-
-    /** Uses the system property, else the environment variable, else keeps persistence.xml's value. */
-    private static void copySetting(Map<String, String> settings, String jpaKey, String property, String envVariable) {
-        String value = System.getProperty(property);
-        if (value == null) value = System.getenv(envVariable);
-        if (value != null) settings.put(jpaKey, value);
     }
 }

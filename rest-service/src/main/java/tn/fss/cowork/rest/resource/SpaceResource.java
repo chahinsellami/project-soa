@@ -9,14 +9,21 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import tn.fss.cowork.rest.business.SpaceService;
 import tn.fss.cowork.rest.model.Space;
-import tn.fss.cowork.rest.model.SpaceKind;
 
 import java.net.URI;
 import java.util.List;
 
 /**
  * SERVICE LAYER (REST) - The URLs for spaces: http://localhost:8080/api/spaces
- * Same structure as MemberResource (see the comments there).
+ *
+ * JAX-RS annotations:
+ *   @Path("spaces")          : the URL of this resource
+ *   @GET @POST @PUT @DELETE  : which HTTP verb calls which method
+ *   @Path("{id}")            : a part of the URL that changes, read with @PathParam("id")
+ *   @Produces / @Consumes    : we send and receive JSON
+ *   @Valid                   : checks the Bean Validation annotations of Space (400 if wrong)
+ *
+ * The resource only receives the request and answers; the work is done in SpaceService.
  */
 @Path("spaces")
 @Produces(MediaType.APPLICATION_JSON)
@@ -25,10 +32,10 @@ public class SpaceResource {
 
     private final SpaceService spaces = new SpaceService();
 
-    /** GET /spaces  or  /spaces?kind=MEETING_ROOM&minCapacity=5 */
+    /** GET /spaces  -> 200 + list */
     @GET
-    public List<Space> list(@QueryParam("kind") SpaceKind kind, @QueryParam("minCapacity") Integer minCapacity) {
-        return spaces.list(kind, minCapacity);
+    public List<Space> list() {
+        return spaces.list();
     }
 
     /** GET /spaces/2 */
@@ -38,7 +45,7 @@ public class SpaceResource {
         return spaces.get(id);
     }
 
-    /** POST /spaces + JSON  -> 201 Created */
+    /** POST /spaces + JSON  -> 201 Created + the "Location" header (URL of the new space) */
     @POST
     public Response create(@NotNull @Valid Space space, @Context UriInfo uriInfo) {
         Space created = spaces.create(space);
