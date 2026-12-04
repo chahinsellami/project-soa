@@ -12,10 +12,6 @@
 
 <xs:element name="invoice" type="tns:invoice"/>
 
-<xs:element name="listInvoicesByMember" type="tns:listInvoicesByMember"/>
-
-<xs:element name="listInvoicesByMemberResponse" type="tns:listInvoicesByMemberResponse"/>
-
 <xs:complexType name="getInvoice">
 <xs:sequence>
 <xs:element name="invoiceNumber" type="xs:string" minOccurs="0"/>
@@ -48,18 +44,6 @@
 <xs:sequence>
 <xs:element name="code" type="xs:string" minOccurs="0"/>
 <xs:element name="message" type="xs:string" minOccurs="0"/>
-</xs:sequence>
-</xs:complexType>
-
-<xs:complexType name="listInvoicesByMember">
-<xs:sequence>
-<xs:element name="memberEmail" type="xs:string" minOccurs="0"/>
-</xs:sequence>
-</xs:complexType>
-
-<xs:complexType name="listInvoicesByMemberResponse">
-<xs:sequence>
-<xs:element name="invoice" type="tns:invoice" minOccurs="0" maxOccurs="unbounded"/>
 </xs:sequence>
 </xs:complexType>
 

@@ -11,7 +11,6 @@ import tn.fss.cowork.soap.model.Plan;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * JAXB on its own, outside SOAP: an Invoice object becomes XML, then becomes an object again.
@@ -29,8 +28,8 @@ public class JaxbDemo {
         request.plan = Plan.MONTHLY;
         request.spaceName = "Meeting Room Olive";
         request.hourlyRate = new BigDecimal("25.000");
-        request.start = LocalDateTime.parse("2026-12-10T09:00");
-        request.end = LocalDateTime.parse("2026-12-10T11:00");
+        request.start = "2026-12-10T09:00";
+        request.end = "2026-12-10T11:00";
         Invoice invoice = new BillingManager().createInvoice(request);
 
         JAXBContext context = JAXBContext.newInstance(Invoice.class);

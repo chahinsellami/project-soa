@@ -22,13 +22,9 @@ import java.math.BigDecimal;
  */
 public class BillingClient {
 
-    /** Address of the service. Can be changed with -Dbilling.url=... or the BILLING_URL variable. */
+    /** Address of the service (the tests change it with -Dbilling.url=...). */
     public static String url() {
-        String fromProperty = System.getProperty("billing.url");
-        if (fromProperty != null) return fromProperty;
-        String fromEnvironment = System.getenv("BILLING_URL");
-        if (fromEnvironment != null) return fromEnvironment;
-        return "http://localhost:8081/billing";
+        return System.getProperty("billing.url", "http://localhost:8081/billing");
     }
 
     /** Creates the proxy. Used by this demo, by the GUI and by the REST service. */
@@ -46,7 +42,7 @@ public class BillingClient {
 
         // 1. createInvoice: we fill the generated InvoiceRequest class (it has getters/setters)
         InvoiceRequest request = new InvoiceRequest();
-        request.setReservationId(System.currentTimeMillis() % 100000);   // a new id each run, so the demo can run again
+        request.setReservationId(1);
         request.setMemberName("Youssef Trabelsi");
         request.setMemberEmail("youssef.trabelsi@example.tn");
         request.setPlan(Plan.STUDENT);
@@ -61,11 +57,7 @@ public class BillingClient {
         // 2. getInvoice
         System.out.println("getInvoice    -> " + describe(billing.getInvoice(invoice.getNumber())));
 
-        // 3. listInvoicesByMember
-        int count = billing.listInvoicesByMember("youssef.trabelsi@example.tn").size();
-        System.out.println("listInvoicesByMember -> " + count + " invoice(s)");
-
-        // 4. An error on purpose: the server answers with a SOAP Fault,
+        // 3. An error on purpose: the server answers with a SOAP Fault,
         //    and the proxy turns it into a BillingFault exception
         try {
             billing.getInvoice("INV-0000-0000");

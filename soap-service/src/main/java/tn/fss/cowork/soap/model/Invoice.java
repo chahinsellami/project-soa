@@ -4,10 +4,8 @@ import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
-import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * MODEL - The business object returned by the SOAP service. Amounts are in TND.
@@ -29,5 +27,5 @@ public class Invoice {
     public BigDecimal discount;    // depends on the plan
     public BigDecimal vat;         // 19% of (subtotal - discount)
     public BigDecimal total;       // subtotal - discount + vat
-    @XmlJavaTypeAdapter(LocalDateTimeAdapter.class) public LocalDateTime issuedAt;
+    public String issuedAt;        // e.g. 2026-12-10T09:30:00
 }

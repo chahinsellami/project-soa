@@ -4,10 +4,8 @@ import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlType;
-import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * MODEL - What the client sends to createInvoice: the details of one reservation.
@@ -28,7 +26,7 @@ public class InvoiceRequest {
     @XmlElement(required = true) public String spaceName;
     @XmlElement(required = true) public BigDecimal hourlyRate;
 
-    // Dates go through our adapter (see LocalDateTimeAdapter)
-    @XmlElement(required = true) @XmlJavaTypeAdapter(LocalDateTimeAdapter.class) public LocalDateTime start;
-    @XmlElement(required = true) @XmlJavaTypeAdapter(LocalDateTimeAdapter.class) public LocalDateTime end;
+    // Dates are plain text, e.g. 2026-12-10T09:00 (BillingManager reads them)
+    @XmlElement(required = true) public String start;
+    @XmlElement(required = true) public String end;
 }

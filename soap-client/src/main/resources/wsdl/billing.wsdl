@@ -4,11 +4,14 @@
 <xsd:import namespace="http://soap.cowork.fss.tn/" schemaLocation="billing.xsd"/>
 </xsd:schema>
 </types>
-<message name="listInvoicesByMember">
-<part name="parameters" element="tns:listInvoicesByMember"/>
+<message name="getInvoice">
+<part name="parameters" element="tns:getInvoice"/>
 </message>
-<message name="listInvoicesByMemberResponse">
-<part name="parameters" element="tns:listInvoicesByMemberResponse"/>
+<message name="getInvoiceResponse">
+<part name="parameters" element="tns:getInvoiceResponse"/>
+</message>
+<message name="BillingFault">
+<part name="fault" element="tns:BillingFault"/>
 </message>
 <message name="createInvoice">
 <part name="parameters" element="tns:createInvoice"/>
@@ -16,43 +19,21 @@
 <message name="createInvoiceResponse">
 <part name="parameters" element="tns:createInvoiceResponse"/>
 </message>
-<message name="BillingFault">
-<part name="fault" element="tns:BillingFault"/>
-</message>
-<message name="getInvoice">
-<part name="parameters" element="tns:getInvoice"/>
-</message>
-<message name="getInvoiceResponse">
-<part name="parameters" element="tns:getInvoiceResponse"/>
-</message>
 <portType name="BillingService">
-<operation name="listInvoicesByMember">
-<input wsam:Action="http://soap.cowork.fss.tn/BillingService/listInvoicesByMemberRequest" message="tns:listInvoicesByMember"/>
-<output wsam:Action="http://soap.cowork.fss.tn/BillingService/listInvoicesByMemberResponse" message="tns:listInvoicesByMemberResponse"/>
+<operation name="getInvoice">
+<input wsam:Action="http://soap.cowork.fss.tn/BillingService/getInvoiceRequest" message="tns:getInvoice"/>
+<output wsam:Action="http://soap.cowork.fss.tn/BillingService/getInvoiceResponse" message="tns:getInvoiceResponse"/>
+<fault message="tns:BillingFault" name="BillingFault" wsam:Action="http://soap.cowork.fss.tn/BillingService/getInvoice/Fault/BillingFault"/>
 </operation>
 <operation name="createInvoice">
 <input wsam:Action="http://soap.cowork.fss.tn/BillingService/createInvoiceRequest" message="tns:createInvoice"/>
 <output wsam:Action="http://soap.cowork.fss.tn/BillingService/createInvoiceResponse" message="tns:createInvoiceResponse"/>
 <fault message="tns:BillingFault" name="BillingFault" wsam:Action="http://soap.cowork.fss.tn/BillingService/createInvoice/Fault/BillingFault"/>
 </operation>
-<operation name="getInvoice">
-<input wsam:Action="http://soap.cowork.fss.tn/BillingService/getInvoiceRequest" message="tns:getInvoice"/>
-<output wsam:Action="http://soap.cowork.fss.tn/BillingService/getInvoiceResponse" message="tns:getInvoiceResponse"/>
-<fault message="tns:BillingFault" name="BillingFault" wsam:Action="http://soap.cowork.fss.tn/BillingService/getInvoice/Fault/BillingFault"/>
-</operation>
 </portType>
 <binding name="BillingPortBinding" type="tns:BillingService">
 <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
-<operation name="listInvoicesByMember">
-<soap:operation soapAction=""/>
-<input>
-<soap:body use="literal"/>
-</input>
-<output>
-<soap:body use="literal"/>
-</output>
-</operation>
-<operation name="createInvoice">
+<operation name="getInvoice">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>
@@ -64,7 +45,7 @@
 <soap:fault name="BillingFault" use="literal"/>
 </fault>
 </operation>
-<operation name="getInvoice">
+<operation name="createInvoice">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>

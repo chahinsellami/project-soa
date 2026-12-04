@@ -1,7 +1,0 @@
-<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://soap.cowork.fss.tn/">
-  <S:Body>
-    <b:listInvoicesByMember>
-      <memberEmail>youssef.trabelsi@example.tn</memberEmail>
-    </b:listInvoicesByMember>
-  </S:Body>
-</S:Envelope>
