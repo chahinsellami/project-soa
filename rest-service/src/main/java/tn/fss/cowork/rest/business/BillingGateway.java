@@ -21,12 +21,18 @@ public class BillingGateway {
         req.setHourlyRate(r.space.hourlyRate);
         req.setStart(r.start.toString());
         req.setEnd(r.end.toString());
+        Thread thread = Thread.currentThread();
+        ClassLoader previous = thread.getContextClassLoader();
+        // Tomcat request threads do not see JAX-WS/JAXB when started with mvn exec:java
+        thread.setContextClassLoader(BillingGateway.class.getClassLoader());
         try {
             return BillingClient.connect().createInvoice(req);
         } catch (BillingFault fault) {
             throw ApiException.conflict("Billing refused: " + fault.getFaultInfo().getMessage());
         } catch (WebServiceException down) {
             throw new ApiException(503, "Billing SOAP service is unreachable at " + BillingClient.url());
+        } finally {
+            thread.setContextClassLoader(previous);
         }
     }
 }
