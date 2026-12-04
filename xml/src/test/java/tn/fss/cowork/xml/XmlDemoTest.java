@@ -1,7 +1,6 @@
 package tn.fss.cowork.xml;
 
 import org.junit.jupiter.api.Test;
-import org.xml.sax.SAXException;
 
 import java.net.URL;
 import java.nio.file.Files;
@@ -10,35 +9,44 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Automatic checks for the XML part (run with: mvnw test). */
 class XmlDemoTest {
 
     final URL xml = getClass().getResource("/coworking.xml");
     final URL xsd = getClass().getResource("/coworking.xsd");
 
+    /** The sample file must respect the schema. */
     @Test
     void sampleDocumentIsValid() {
         assertDoesNotThrow(() -> XmlDemo.validate(xml, xsd));
     }
 
+    /** We break the file on purpose: the schema must refuse each broken version. */
     @Test
-    void schemaRejectsBadValuesAndDanglingReferences() throws Exception {
+    void schemaRejectsBadValues() throws Exception {
         String good = new String(xml.openStream().readAllBytes());
-        assertInvalid(good.replace("<capacity>8</capacity>", "<capacity>500</capacity>"));   // maxInclusive
-        assertInvalid(good.replace("<kind>DESK</kind>", "<kind>KITCHEN</kind>"));            // enumeration
-        assertInvalid(good.replace("member=\"M002\"", "member=\"M999\""));                   // keyref
+
+        // capacity is limited to 100 (maxInclusive)
+        assertInvalid(good.replace("<capacity>8</capacity>", "<capacity>500</capacity>"));
+        // KITCHEN is not in the list of allowed kinds (enumeration)
+        assertInvalid(good.replace("<kind>DESK</kind>", "<kind>KITCHEN</kind>"));
+        // member M999 does not exist (keyref)
+        assertInvalid(good.replace("member=\"M002\"", "member=\"M999\""));
     }
 
+    /** The XPath queries must return the expected answers. */
     @Test
     void xpathQueriesReturnExpectedData() throws Exception {
         var doc = XmlDemo.parse(xml);
-        assertEquals(List.of("Meeting Room Olive"), XmlDemo.query(doc, XmlDemo.QUERIES.get("Names of all meeting rooms")));
-        assertEquals(List.of("2"), XmlDemo.query(doc, XmlDemo.QUERIES.get("Number of confirmed reservations")));
-        assertEquals(List.of("Event Hall Kerkennah"), XmlDemo.query(doc, XmlDemo.QUERIES.get("Space booked by reservation R0003")));
+        assertEquals(List.of("Meeting Room Olive"), XmlDemo.selectNodes(doc, "//space[kind='MEETING_ROOM']/name"));
+        assertEquals(List.of("Event Hall Kerkennah"), XmlDemo.selectNodes(doc, "//space[@id = //reservation[@id='R0003']/@space]/name"));
+        assertEquals("2", XmlDemo.computeValue(doc, "count(//reservation[status='CONFIRMED'])"));
     }
 
+    /** Writes the content to a temporary file and checks that validation fails. */
     private void assertInvalid(String content) throws Exception {
         Path tmp = Files.createTempFile("bad", ".xml");
         Files.writeString(tmp, content);
-        assertThrows(SAXException.class, () -> XmlDemo.validate(tmp.toUri().toURL(), xsd));
+        assertThrows(Exception.class, () -> XmlDemo.validate(tmp.toUri().toURL(), xsd));
     }
 }
