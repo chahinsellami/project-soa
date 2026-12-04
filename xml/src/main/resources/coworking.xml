@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coworking city="Sfax"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:noNamespaceSchemaLocation="coworking.xsd">
+    <spaces>
+        <space id="S001">
+            <name>Open Desk A</name>
+            <kind>DESK</kind>
+            <capacity>1</capacity>
+            <hourlyRate>3.500</hourlyRate>
+            <equipment>
+                <item>Wi-Fi</item>
+                <item>Power outlet</item>
+            </equipment>
+        </space>
+        <space id="S002">
+            <name>Meeting Room Olive</name>
+            <kind>MEETING_ROOM</kind>
+            <capacity>8</capacity>
+            <hourlyRate>25.000</hourlyRate>
+            <equipment>
+                <item>Projector</item>
+                <item>Whiteboard</item>
+                <item>Wi-Fi</item>
+            </equipment>
+        </space>
+        <space id="S003">
+            <name>Private Office Medina</name>
+            <kind>PRIVATE_OFFICE</kind>
+            <capacity>4</capacity>
+            <hourlyRate>15.000</hourlyRate>
+        </space>
+        <space id="S004">
+            <name>Event Hall Kerkennah</name>
+            <kind>EVENT_HALL</kind>
+            <capacity>60</capacity>
+            <hourlyRate>80.000</hourlyRate>
+            <equipment>
+                <item>Sound system</item>
+                <item>Projector</item>
+            </equipment>
+        </space>
+    </spaces>
+
+    <members>
+        <member id="M001">
+            <fullName>Amira Ben Salah</fullName>
+            <email>amira.bensalah@example.tn</email>
+            <phone>98123456</phone>
+            <plan>MONTHLY</plan>
+        </member>
+        <member id="M002">
+            <fullName>Youssef Trabelsi</fullName>
+            <email>youssef.trabelsi@example.tn</email>
+            <plan>STUDENT</plan>
+        </member>
+        <member id="M003">
+            <fullName>Ines Kammoun</fullName>
+            <email>ines.kammoun@example.tn</email>
+            <phone>22654321</phone>
+            <plan>PAY_AS_YOU_GO</plan>
+        </member>
+    </members>
+
+    <reservations>
+        <reservation id="R0001" member="M001" space="S002">
+            <start>2026-12-10T09:00:00</start>
+            <end>2026-12-10T11:00:00</end>
+            <status>CONFIRMED</status>
+        </reservation>
+        <reservation id="R0002" member="M002" space="S001">
+            <start>2026-12-10T08:00:00</start>
+            <end>2026-12-10T17:00:00</end>
+            <status>COMPLETED</status>
+        </reservation>
+        <reservation id="R0003" member="M003" space="S004">
+            <start>2026-12-15T14:00:00</start>
+            <end>2026-12-15T18:00:00</end>
+            <status>CONFIRMED</status>
+        </reservation>
+        <reservation id="R0004" member="M001" space="S003">
+            <start>2026-12-12T10:00:00</start>
+            <end>2026-12-12T12:00:00</end>
+            <status>CANCELLED</status>
+        </reservation>
+    </reservations>
+</coworking>

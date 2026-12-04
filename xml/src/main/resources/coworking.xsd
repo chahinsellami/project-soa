@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+    <!-- ===== Simple types with restrictions ===== -->
+
+    <xs:simpleType name="SpaceIdType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="S\d{3}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="MemberIdType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="M\d{3}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ReservationIdType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="R\d{4}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="SpaceKindType">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="DESK"/>
+            <xs:enumeration value="MEETING_ROOM"/>
+            <xs:enumeration value="PRIVATE_OFFICE"/>
+            <xs:enumeration value="EVENT_HALL"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="CapacityType">
+        <xs:restriction base="xs:positiveInteger">
+            <xs:maxInclusive value="100"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="PriceType">
+        <xs:restriction base="xs:decimal">
+            <xs:minExclusive value="0"/>
+            <xs:maxInclusive value="1000"/>
+            <xs:fractionDigits value="3"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="EmailType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- Tunisian phone number: 8 digits -->
+    <xs:simpleType name="PhoneType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[2-9]\d{7}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="PlanType">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="PAY_AS_YOU_GO"/>
+            <xs:enumeration value="MONTHLY"/>
+            <xs:enumeration value="STUDENT"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="StatusType">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="CONFIRMED"/>
+            <xs:enumeration value="CANCELLED"/>
+            <xs:enumeration value="COMPLETED"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="NameType">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="2"/>
+            <xs:maxLength value="60"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- ===== Complex types ===== -->
+
+    <xs:complexType name="SpaceType">
+        <xs:sequence>
+            <xs:element name="name" type="NameType"/>
+            <xs:element name="kind" type="SpaceKindType"/>
+            <xs:element name="capacity" type="CapacityType"/>
+            <xs:element name="hourlyRate" type="PriceType"/>
+            <xs:element name="equipment" minOccurs="0">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="item" type="xs:string" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+        <xs:attribute name="id" type="SpaceIdType" use="required"/>
+    </xs:complexType>
+
+    <xs:complexType name="MemberType">
+        <xs:sequence>
+            <xs:element name="fullName" type="NameType"/>
+            <xs:element name="email" type="EmailType"/>
+            <xs:element name="phone" type="PhoneType" minOccurs="0"/>
+            <xs:element name="plan" type="PlanType"/>
+        </xs:sequence>
+        <xs:attribute name="id" type="MemberIdType" use="required"/>
+    </xs:complexType>
+
+    <xs:complexType name="ReservationType">
+        <xs:sequence>
+            <xs:element name="start" type="xs:dateTime"/>
+            <xs:element name="end" type="xs:dateTime"/>
+            <xs:element name="status" type="StatusType"/>
+        </xs:sequence>
+        <xs:attribute name="id" type="ReservationIdType" use="required"/>
+        <xs:attribute name="member" type="MemberIdType" use="required"/>
+        <xs:attribute name="space" type="SpaceIdType" use="required"/>
+    </xs:complexType>
+
+    <!-- ===== Root element with keys / references ===== -->
+
+    <xs:element name="coworking">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="spaces">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="space" type="SpaceType" maxOccurs="unbounded"/>
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
+                <xs:element name="members">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="member" type="MemberType" maxOccurs="unbounded"/>
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
+                <xs:element name="reservations">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="reservation" type="ReservationType" minOccurs="0" maxOccurs="unbounded"/>
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
+            </xs:sequence>
+            <xs:attribute name="city" type="xs:string" use="required"/>
+        </xs:complexType>
+
+        <!-- Each id is unique, and reservations must point to existing members and spaces -->
+        <xs:key name="spaceKey">
+            <xs:selector xpath="spaces/space"/>
+            <xs:field xpath="@id"/>
+        </xs:key>
+        <xs:key name="memberKey">
+            <xs:selector xpath="members/member"/>
+            <xs:field xpath="@id"/>
+        </xs:key>
+        <xs:key name="reservationKey">
+            <xs:selector xpath="reservations/reservation"/>
+            <xs:field xpath="@id"/>
+        </xs:key>
+        <xs:keyref name="reservationSpaceRef" refer="spaceKey">
+            <xs:selector xpath="reservations/reservation"/>
+            <xs:field xpath="@space"/>
+        </xs:keyref>
+        <xs:keyref name="reservationMemberRef" refer="memberKey">
+            <xs:selector xpath="reservations/reservation"/>
+            <xs:field xpath="@member"/>
+        </xs:keyref>
+    </xs:element>
+</xs:schema>
