@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+    <persistence-unit name="cowork" transaction-type="RESOURCE_LOCAL">
+        <class>tn.fss.cowork.rest.model.Member</class>
+        <class>tn.fss.cowork.rest.model.Space</class>
+        <class>tn.fss.cowork.rest.model.Reservation</class>
+        <properties>
+            <!-- URL, user and password can be overridden: see Database.java -->
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/cowork"/>
+            <property name="jakarta.persistence.jdbc.user" value="root"/>
+            <property name="jakarta.persistence.jdbc.password" value=""/>
+            <property name="hibernate.hbm2ddl.auto" value="none"/>
+            <property name="hibernate.show_sql" value="false"/>
+        </properties>
+    </persistence-unit>
+</persistence>

@@ -14,6 +14,7 @@
         <module>xml</module>
         <module>soap-service</module>
         <module>soap-client</module>
+        <module>rest-service</module>
     </modules>
 
     <properties>
