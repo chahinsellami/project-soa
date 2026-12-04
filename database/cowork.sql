@@ -28,14 +28,12 @@ CREATE TABLE reservation (
     start_time     DATETIME(6)  NOT NULL,
     end_time       DATETIME(6)  NOT NULL,
     attendees      INT          NOT NULL DEFAULT 1,
-    status         VARCHAR(20)  NOT NULL,
     invoice_number VARCHAR(20),                            -- filled by the SOAP billing service
     -- the space must exist, and a space with reservations cannot be deleted
     CONSTRAINT fk_reservation_space FOREIGN KEY (space_id) REFERENCES space (id) ON DELETE RESTRICT,
     CONSTRAINT chk_reservation_plan      CHECK (plan IN ('PAY_AS_YOU_GO', 'MONTHLY', 'STUDENT')),
     CONSTRAINT chk_reservation_period    CHECK (end_time > start_time),
-    CONSTRAINT chk_reservation_attendees CHECK (attendees >= 1),
-    CONSTRAINT chk_reservation_status    CHECK (status IN ('CONFIRMED', 'CANCELLED', 'COMPLETED'))
+    CONSTRAINT chk_reservation_attendees CHECK (attendees >= 1)
 ) ENGINE = InnoDB;
 
 -- ===== Test data (same people and spaces as xml/coworking.xml) =====
@@ -46,8 +44,7 @@ INSERT INTO space (name, kind, capacity, hourly_rate) VALUES
     ('Private Office Medina', 'PRIVATE_OFFICE', 4, 15.000),
     ('Event Hall Kerkennah',  'EVENT_HALL',    60, 80.000);
 
-INSERT INTO reservation (member_name, member_email, plan, space_id, start_time, end_time, attendees, status) VALUES
-    ('Amira Ben Salah',  'amira.bensalah@example.tn',   'MONTHLY',       2, '2026-12-10 09:00:00', '2026-12-10 11:00:00',  6, 'CONFIRMED'),
-    ('Youssef Trabelsi', 'youssef.trabelsi@example.tn', 'STUDENT',       1, '2026-12-10 08:00:00', '2026-12-10 17:00:00',  1, 'COMPLETED'),
-    ('Ines Kammoun',     'ines.kammoun@example.tn',     'PAY_AS_YOU_GO', 4, '2026-12-15 14:00:00', '2026-12-15 18:00:00', 45, 'CONFIRMED'),
-    ('Amira Ben Salah',  'amira.bensalah@example.tn',   'MONTHLY',       3, '2026-12-12 10:00:00', '2026-12-12 12:00:00',  3, 'CANCELLED');
+INSERT INTO reservation (member_name, member_email, plan, space_id, start_time, end_time, attendees) VALUES
+    ('Amira Ben Salah',  'amira.bensalah@example.tn',   'MONTHLY',       2, '2026-12-10 09:00:00', '2026-12-10 11:00:00',  6),
+    ('Youssef Trabelsi', 'youssef.trabelsi@example.tn', 'STUDENT',       1, '2026-12-10 08:00:00', '2026-12-10 17:00:00',  1),
+    ('Ines Kammoun',     'ines.kammoun@example.tn',     'PAY_AS_YOU_GO', 4, '2026-12-15 14:00:00', '2026-12-15 18:00:00', 45);

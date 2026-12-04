@@ -51,7 +51,6 @@ public class CoworkApp {
                         new Column("Start", "/start"),
                         new Column("End", "/end"),
                         new Column("People", "/attendees"),
-                        new Column("Status", "/status"),
                         new Column("Invoice", "/invoiceNumber")),
                 List.of(new Field("Member name", "memberName", "/memberName", null),
                         new Field("Member email", "memberEmail", "/memberEmail", null),
@@ -59,8 +58,7 @@ public class CoworkApp {
                         new Field("Space ID", "spaceId", "/spaceId", null),
                         new Field("Start (2026-12-20T09:00)", "start", "/start", null),
                         new Field("End (2026-12-20T11:00)", "end", "/end", null),
-                        new Field("Attendees", "attendees", "/attendees", null),
-                        new Field("Status (on update)", "status", "/status", new String[]{"CONFIRMED", "CANCELLED", "COMPLETED"})));
+                        new Field("Attendees", "attendees", "/attendees", null)));
 
         // Extra button: asks the REST service to invoice the selected reservation (REST then calls SOAP)
         reservations.addButton("Create invoice (SOAP)", () -> {

@@ -46,14 +46,14 @@ public class ReservationResource {
         return Response.created(location).entity(created).build();
     }
 
-    /** PUT /reservations/5 + JSON  (also used to cancel: "status":"CANCELLED") */
+    /** PUT /reservations/5 + JSON */
     @PUT
     @Path("{id}")
     public Reservation update(@PathParam("id") long id, @NotNull @Valid Reservation input) {
         return reservations.update(id, input);
     }
 
-    /** DELETE /reservations/5  -> 204 */
+    /** DELETE /reservations/5  -> 204  (this is also how a booking is cancelled) */
     @DELETE
     @Path("{id}")
     public Response delete(@PathParam("id") long id) {

@@ -60,10 +60,6 @@ public class Reservation {
     @Column(nullable = false)
     public int attendees = 1;   // number of people
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    public Status status;   // a new reservation is always CONFIRMED
-
     /** Filled once the SOAP billing service has created the invoice (null before). */
     @Column(name = "invoice_number", length = 20)
     public String invoiceNumber;

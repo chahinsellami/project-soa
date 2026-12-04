@@ -3,18 +3,18 @@ package tn.fss.cowork.rest.business;
 import jakarta.persistence.EntityManager;
 import tn.fss.cowork.rest.model.Reservation;
 import tn.fss.cowork.rest.model.Space;
-import tn.fss.cowork.rest.model.Status;
 import tn.fss.cowork.soapclient.generated.Invoice;
 
 import java.util.List;
 
 /**
  * BUSINESS - Everything we can do with reservations, and the booking rules:
- *   - the space must exist                                             -> 400
- *   - the end must be after the start                                  -> 400
- *   - not more people than the space holds                             -> 400
- *   - no two CONFIRMED reservations of the same space at the same time -> 409
- *   - an invoice only once, and never for a cancelled reservation      -> 409
+ *   - the space must exist                                -> 400
+ *   - the end must be after the start                     -> 400
+ *   - not more people than the space holds                -> 400
+ *   - no two reservations of the same space at the same time -> 409
+ *   - an invoice only once                                -> 409
+ * To cancel a reservation, the client simply deletes it.
  */
 public class ReservationService {
 
@@ -31,10 +31,9 @@ public class ReservationService {
         return Database.inTransaction(em -> findReservation(em, id));
     }
 
-    /** CREATE: a new reservation is always CONFIRMED. */
+    /** CREATE. */
     public Reservation create(Reservation reservation) {
         reservation.id = null;              // MySQL gives the id
-        reservation.status = Status.CONFIRMED;
         reservation.invoiceNumber = null;   // only the invoice step can set it
         return Database.inTransaction(em -> {
             checkRules(em, reservation, -1);
@@ -43,13 +42,10 @@ public class ReservationService {
         });
     }
 
-    /** UPDATE: change the booking, or its status (cancel / complete). */
+    /** UPDATE: change the booking (other person, space or time). */
     public Reservation update(long id, Reservation newValues) {
         return Database.inTransaction(em -> {
             Reservation reservation = findReservation(em, id);
-            if (newValues.status == null) {
-                newValues.status = reservation.status;   // status not sent = keep the current one
-            }
             checkRules(em, newValues, id);
             reservation.memberName = newValues.memberName;
             reservation.memberEmail = newValues.memberEmail;
@@ -58,7 +54,6 @@ public class ReservationService {
             reservation.start = newValues.start;
             reservation.end = newValues.end;
             reservation.attendees = newValues.attendees;
-            reservation.status = newValues.status;
             return reservation;
         });
     }
@@ -77,9 +72,6 @@ public class ReservationService {
      */
     public Invoice createInvoice(long id) {
         Reservation reservation = get(id);
-        if (reservation.status == Status.CANCELLED) {
-            throw ApiException.conflict("A cancelled reservation cannot be invoiced");
-        }
         if (reservation.invoiceNumber != null) {
             throw ApiException.conflict("Reservation " + id + " already has invoice " + reservation.invoiceNumber);
         }
@@ -108,22 +100,19 @@ public class ReservationService {
         if (r.attendees > space.capacity) {
             throw ApiException.badRequest(space.name + " holds " + space.capacity + " people, not " + r.attendees);
         }
-        if (r.status == Status.CONFIRMED) {
-            // Two time slots overlap when one starts before the other ends AND ends after the other starts
-            long overlaps = em.createQuery(
-                            "select count(r) from Reservation r"
-                                    + " where r.spaceId = :spaceId and r.status = :confirmed"
-                                    + " and r.start < :end and r.end > :start"
-                                    + " and r.id <> :selfId", Long.class)
-                    .setParameter("spaceId", r.spaceId)
-                    .setParameter("confirmed", Status.CONFIRMED)
-                    .setParameter("start", r.start)
-                    .setParameter("end", r.end)
-                    .setParameter("selfId", selfId)
-                    .getSingleResult();
-            if (overlaps > 0) {
-                throw ApiException.conflict(space.name + " is already booked during that time");
-            }
+        // Two time slots overlap when one starts before the other ends AND ends after the other starts
+        long overlaps = em.createQuery(
+                        "select count(r) from Reservation r"
+                                + " where r.spaceId = :spaceId"
+                                + " and r.start < :end and r.end > :start"
+                                + " and r.id <> :selfId", Long.class)
+                .setParameter("spaceId", r.spaceId)
+                .setParameter("start", r.start)
+                .setParameter("end", r.end)
+                .setParameter("selfId", selfId)
+                .getSingleResult();
+        if (overlaps > 0) {
+            throw ApiException.conflict(space.name + " is already booked during that time");
         }
     }
 

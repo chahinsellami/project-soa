@@ -116,15 +116,15 @@ Base URL: `http://localhost:8080/api`. All bodies are JSON.
 | GET | `/reservations` | list reservations | 200 | |
 | GET | `/reservations/{id}` | one reservation | 200 | 404 |
 | POST | `/reservations` | book | 201 + `Location` | 400, 409 overlap |
-| PUT | `/reservations/{id}` | change, cancel or complete (`status`) | 200 | 400, 404, 409 |
-| DELETE | `/reservations/{id}` | delete | 204 | 404 |
+| PUT | `/reservations/{id}` | change a booking | 200 | 400, 404, 409 |
+| DELETE | `/reservations/{id}` | delete (= cancel) | 204 | 404 |
 | POST | `/reservations/{id}/invoice` | invoice via the SOAP service | 201 | 404, 409, 503 if SOAP is down |
 
 Errors come back as the HTTP status plus the reason as plain text, e.g. `409` + `Meeting Room Olive is already booked during that time`.
 
 A reservation holds the member's details directly: `memberName`, `memberEmail` and `plan` (the plan decides the invoice discount).
 
-Data consistency rules: bean validation on every field (email format, capacity 1-100, rate > 0); `end` must be after `start`; attendees cannot exceed the space's capacity; no two confirmed reservations can overlap on the same space; unique space name; a space that has reservations cannot be deleted. MySQL enforces them too (`UNIQUE`, `CHECK`, `FOREIGN KEY ... ON DELETE RESTRICT`).
+Data consistency rules: bean validation on every field (email format, capacity 1-100, rate > 0); `end` must be after `start`; attendees cannot exceed the space's capacity; no two reservations can overlap on the same space; unique space name; a space that has reservations cannot be deleted. MySQL enforces them too (`UNIQUE`, `CHECK`, `FOREIGN KEY ... ON DELETE RESTRICT`).
 
 Example requests (Postman or curl):
 
