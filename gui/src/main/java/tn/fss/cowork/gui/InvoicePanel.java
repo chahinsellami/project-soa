@@ -3,91 +3,105 @@ package tn.fss.cowork.gui;
 import jakarta.xml.ws.WebServiceException;
 import tn.fss.cowork.soapclient.BillingClient;
 import tn.fss.cowork.soapclient.generated.BillingFault;
-import tn.fss.cowork.soapclient.generated.BillingService;
 import tn.fss.cowork.soapclient.generated.Invoice;
 
 import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 
-/** Calls the SOAP billing service directly through the generated proxy; SOAP Faults are shown to the user. */
+/**
+ * Tab 4 of the app: calls the SOAP billing service DIRECTLY, through the generated proxy
+ * (the same BillingClient as the console demo). SOAP Faults are shown to the user.
+ */
 public class InvoicePanel extends JPanel {
 
-    private final JTextField number = new JTextField(16);
-    private final JTextField email = new JTextField(22);
+    private final JTextField invoiceNumberField = new JTextField(16);
+    private final JTextField emailField = new JTextField(22);
     private final JTextArea output = new JTextArea();
+
+    /** A SOAP call made by a button. */
+    private interface SoapCall {
+        void run() throws Exception;
+    }
 
     public InvoicePanel() {
         super(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
+        // Two rows at the top: a text field + a button each
         JPanel top = new JPanel(new GridLayout(2, 1));
-        top.add(row("Invoice number:", number, "Find invoice", () -> show(List.of(soap().getInvoice(number.getText())))));
-        top.add(row("Member email:", email, "List member's invoices", () -> show(soap().listInvoicesByMember(email.getText()))));
+        top.add(makeRow("Invoice number:", invoiceNumberField, "Find invoice", () -> {
+            Invoice invoice = BillingClient.connect().getInvoice(invoiceNumberField.getText());   // SOAP getInvoice
+            showInvoices(List.of(invoice));
+        }));
+        top.add(makeRow("Member email:", emailField, "List member's invoices", () -> {
+            List<Invoice> invoices = BillingClient.connect().listInvoicesByMember(emailField.getText());   // SOAP listInvoicesByMember
+            showInvoices(invoices);
+        }));
         add(top, BorderLayout.NORTH);
 
+        // The result area in the middle
         output.setEditable(false);
         output.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
         add(new JScrollPane(output), BorderLayout.CENTER);
+
         add(new JLabel("SOAP endpoint: " + BillingClient.url()), BorderLayout.SOUTH);
     }
 
-    interface SoapCall {
-        void run() throws Exception;
-    }
-
-    private JPanel row(String label, JTextField field, String buttonText, SoapCall call) {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JLabel l = new JLabel(label);
-        l.setLabelFor(field);
-        JButton b = new JButton(buttonText);
-        b.addActionListener(e -> {
+    /** One row: label, text field, button. The button runs the SOAP call and shows any error. */
+    private JPanel makeRow(String labelText, JTextField field, String buttonText, SoapCall call) {
+        JLabel label = new JLabel(labelText);
+        label.setLabelFor(field);
+        JButton button = new JButton(buttonText);
+        button.addActionListener(event -> {
             try {
                 call.run();
             } catch (BillingFault fault) {
-                fail("SOAP Fault " + fault.getFaultInfo().getCode() + ": " + fault.getFaultInfo().getMessage());
+                // the server answered with a SOAP Fault (e.g. NOT_FOUND)
+                showError("SOAP Fault " + fault.getFaultInfo().getCode() + ": " + fault.getFaultInfo().getMessage());
             } catch (WebServiceException down) {
-                fail("SOAP service unreachable at " + BillingClient.url());
-            } catch (Exception ex) {
-                fail(ex.getMessage());
+                // the SOAP service is not running
+                showError("SOAP service unreachable at " + BillingClient.url());
+            } catch (Exception other) {
+                showError(other.getMessage());
             }
         });
-        p.add(l);
-        p.add(field);
-        p.add(b);
-        return p;
+
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        row.add(label);
+        row.add(field);
+        row.add(button);
+        return row;
     }
 
-    private static BillingService soap() {
-        return BillingClient.connect();
-    }
-
-    private void show(List<Invoice> invoices) {
-        StringBuilder sb = new StringBuilder();
-        if (invoices.isEmpty()) sb.append("No invoice found.");
-        for (Invoice i : invoices) sb.append(format(i)).append("\n");
+    private void showInvoices(List<Invoice> invoices) {
+        StringBuilder text = new StringBuilder();
+        if (invoices.isEmpty()) {
+            text.append("No invoice found.");
+        }
+        for (Invoice invoice : invoices) {
+            text.append(format(invoice)).append("\n");
+        }
         output.setForeground(Color.BLACK);
-        output.setText(sb.toString());
+        output.setText(text.toString());
     }
 
-    private void fail(String message) {
+    private void showError(String message) {
         output.setForeground(new Color(170, 0, 0));
         output.setText(message);
         JOptionPane.showMessageDialog(this, message, "Billing error", JOptionPane.ERROR_MESSAGE);
     }
 
+    /** An invoice as a small text receipt. */
     static String format(Invoice i) {
-        return """
-                Invoice      %s   (issued %s)
-                Reservation  #%d
-                Member       %s <%s>
-                Space        %s
-                Duration     %s h
-                Subtotal     %10s TND
-                Discount    -%10s TND
-                VAT 19%%     +%10s TND
-                TOTAL        %10s TND
-                """.formatted(i.getNumber(), i.getIssuedAt(), i.getReservationId(), i.getMemberName(), i.getMemberEmail(),
-                i.getSpaceName(), i.getHours(), i.getSubtotal(), i.getDiscount(), i.getVat(), i.getTotal());
+        return "Invoice      " + i.getNumber() + "   (issued " + i.getIssuedAt() + ")\n"
+                + "Reservation  #" + i.getReservationId() + "\n"
+                + "Member       " + i.getMemberName() + " <" + i.getMemberEmail() + ">\n"
+                + "Space        " + i.getSpaceName() + "\n"
+                + "Duration     " + i.getHours() + " h\n"
+                + "Subtotal     " + i.getSubtotal() + " TND\n"
+                + "Discount   - " + i.getDiscount() + " TND\n"
+                + "VAT 19%    + " + i.getVat() + " TND\n"
+                + "TOTAL        " + i.getTotal() + " TND\n";
     }
 }

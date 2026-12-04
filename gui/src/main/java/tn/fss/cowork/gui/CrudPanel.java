@@ -6,44 +6,61 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One tab of the app: a table of the resources at {@code path} plus a form to create, update and delete them.
- * Every action is one REST call; the server's error message is shown when it fails.
+ * One tab of the app (Spaces, Members or Reservations).
+ *
+ *   +-------------------------------+--------------+
+ *   |  table of items (from REST)   |  form fields |
+ *   +-------------------------------+--------------+
+ *   | Refresh  Add  Update  Delete  Clear form     |
+ *   | status line (green = ok, red = error)        |
+ *   +----------------------------------------------+
+ *
+ * The same class is used for the three tabs: each tab only says which columns and which fields it has.
+ * Every button sends one HTTP request to the REST service (see RestApi).
  */
 public class CrudPanel extends JPanel {
 
-    /** A table column, read from each JSON row with a JSON pointer such as "/member/fullName". */
-    public record Column(String title, String pointer) {}
+    /**
+     * A column of the table.
+     * title    = the header shown, e.g. "Member"
+     * readFrom = where to read the value in the JSON of a row, e.g. "/member/fullName"
+     *            (this is a "JSON pointer": /member/fullName means json.member.fullName)
+     */
+    public record Column(String title, String readFrom) {}
 
-    /** A form field sent as {@code key}; filled from the selected row with {@code pointer}. */
-    public record Field(String key, String label, String pointer, String[] options, boolean number) {
-        static Field text(String key, String label) { return new Field(key, label, "/" + key, null, false); }
-        static Field number(String key, String label, String pointer) { return new Field(key, label, pointer, null, true); }
-        static Field choice(String key, String label, String... options) { return new Field(key, label, "/" + key, options, false); }
-    }
+    /**
+     * A field of the form.
+     * label    = the text shown next to the field
+     * jsonKey  = the name sent to the server, e.g. "memberId"
+     * readFrom = where to read its value when a row is selected, e.g. "/member/id"
+     * choices  = a list for a drop-down box, or null for a normal text field
+     */
+    public record Field(String label, String jsonKey, String readFrom, String[] choices) {}
 
+    /** Something to do with the selected row (used for the "Create invoice" button). */
     public interface RowAction {
         void run(JsonNode selectedRow) throws Exception;
-
-        interface Simple {
-            void run() throws Exception;
-        }
     }
 
-    final RestApi api;
-    final String path;
+    /** What a button does. It may throw an error: the error message is then shown to the user. */
+    private interface ButtonAction {
+        void run() throws Exception;
+    }
+
+    private final RestApi api;
+    private final String path;                                  // e.g. "/spaces"
     private final List<Column> columns;
     private final List<Field> fields;
-    private final List<JComponent> inputs = new ArrayList<>();
-    private final DefaultTableModel model;
+    private final List<JComponent> inputs = new ArrayList<>();  // one text field or combo box per Field
+    private final DefaultTableModel tableModel;
     private final JTable table;
-    private final JLabel status = new JLabel(" ");
+    private final JLabel statusLine = new JLabel(" ");
     private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
-    private List<JsonNode> rows = List.of();
+    private List<JsonNode> rows = new ArrayList<>();            // the JSON of each table row
 
     public CrudPanel(RestApi api, String path, List<Column> columns, List<Field> fields) {
         super(new BorderLayout(8, 8));
@@ -53,137 +70,187 @@ public class CrudPanel extends JPanel {
         this.fields = fields;
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        model = new DefaultTableModel(columns.stream().map(Column::title).toArray(), 0) {
+        // ----- The table (center) -----
+        String[] titles = new String[columns.size()];
+        for (int i = 0; i < columns.size(); i++) {
+            titles[i] = columns.get(i).title();
+        }
+        tableModel = new DefaultTableModel(titles, 0) {
             @Override
-            public boolean isCellEditable(int r, int c) {
-                return false;
+            public boolean isCellEditable(int row, int column) {
+                return false;   // the table is read-only: changes go through the form
             }
         };
-        table = new JTable(model);
+        table = new JTable(tableModel);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) fillForm(selected());
+        // When the user clicks a row, copy its values into the form
+        table.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                fillForm(selectedRow());
+            }
         });
         add(new JScrollPane(table), BorderLayout.CENTER);
 
+        // ----- The form (right) -----
         JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        for (Field f : fields) {
-            JLabel label = new JLabel(f.label());
-            JComponent input = f.options() != null ? new JComboBox<>(f.options()) : new JTextField(16);
-            label.setLabelFor(input); // screen readers announce the label with the field
+        for (Field field : fields) {
+            JLabel label = new JLabel(field.label());
+            JComponent input;
+            if (field.choices() != null) {
+                input = new JComboBox<>(field.choices());
+            } else {
+                input = new JTextField(16);
+            }
+            label.setLabelFor(input);   // screen readers read the label with the field
             form.add(label);
             form.add(input);
             inputs.add(input);
         }
-        JPanel east = new JPanel(new BorderLayout());
-        east.add(form, BorderLayout.NORTH);
-        add(east, BorderLayout.EAST);
+        JPanel right = new JPanel(new BorderLayout());
+        right.add(form, BorderLayout.NORTH);
+        add(right, BorderLayout.EAST);
 
-        button("Refresh", this::refresh);
-        button("Add", () -> {
-            JsonNode created = api.post(path, formJson());
-            refresh();
-            ok("Created #" + created.path("id").asText());
-        });
-        button("Update", () -> {
-            JsonNode row = requireSelection();
-            api.put(path + "/" + row.path("id").asText(), formJson());
-            refresh();
-            ok("Updated #" + row.path("id").asText());
-        });
-        button("Delete", () -> {
-            JsonNode row = requireSelection();
-            if (JOptionPane.showConfirmDialog(this, "Delete #" + row.path("id").asText() + "?", "Confirm",
-                    JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
-            api.delete(path + "/" + row.path("id").asText());
-            refresh();
-            ok("Deleted #" + row.path("id").asText());
-        });
-        button("Clear form", () -> {
+        // ----- The buttons (bottom) -----
+        addButton("Refresh", this::refresh);
+        addButton("Add", this::addItem);
+        addButton("Update", this::updateItem);
+        addButton("Delete", this::deleteItem);
+        addButton("Clear form", () -> {
             table.clearSelection();
             fillForm(null);
         });
 
-        JPanel south = new JPanel(new BorderLayout());
-        south.add(buttons, BorderLayout.NORTH);
-        south.add(status, BorderLayout.SOUTH);
-        add(south, BorderLayout.SOUTH);
+        JPanel bottom = new JPanel(new BorderLayout());
+        bottom.add(buttons, BorderLayout.NORTH);
+        bottom.add(statusLine, BorderLayout.SOUTH);
+        add(bottom, BorderLayout.SOUTH);
     }
 
-    /** Adds a button that acts on the selected row (e.g. "Create invoice"). */
-    public void addRowAction(String label, RowAction action) {
-        button(label, () -> action.run(requireSelection()));
-    }
-
-    // shortcut: calls run on the Swing thread, fine for a local server; use SwingWorker if the server is remote/slow
-    private void button(String label, RowAction.Simple action) {
-        JButton b = new JButton(label);
-        b.addActionListener(e -> {
-            try {
-                action.run();
-            } catch (Exception ex) {
-                error(ex.getMessage());
-            }
-        });
-        buttons.add(b);
-    }
-
+    /** READ: GET /spaces, then show every item in the table. */
     public void refresh() throws RestApi.ApiError {
         JsonNode list = api.get(path);
         rows = new ArrayList<>();
-        model.setRowCount(0);
+        tableModel.setRowCount(0);   // empty the table
         for (JsonNode row : list) {
             rows.add(row);
-            model.addRow(columns.stream().map(c -> text(row.at(c.pointer()))).toArray());
+            Object[] cells = new Object[columns.size()];
+            for (int i = 0; i < columns.size(); i++) {
+                cells[i] = textAt(row, columns.get(i).readFrom());
+            }
+            tableModel.addRow(cells);
         }
-        ok(rows.size() + " item(s) loaded from " + path);
+        showSuccess(rows.size() + " item(s) loaded from " + path);
     }
 
-    private JsonNode selected() {
-        int i = table.getSelectedRow();
-        return i < 0 ? null : rows.get(table.convertRowIndexToModel(i));
+    /** CREATE: POST /spaces with the form as JSON. */
+    private void addItem() throws RestApi.ApiError {
+        JsonNode created = api.post(path, formToJson());
+        refresh();
+        showSuccess("Created #" + created.path("id").asText());
     }
 
-    private JsonNode requireSelection() throws RestApi.ApiError {
-        JsonNode row = selected();
-        if (row == null) throw new RestApi.ApiError("Select a row in the table first");
+    /** UPDATE: PUT /spaces/{id} with the form as JSON. */
+    private void updateItem() throws RestApi.ApiError {
+        String id = requireSelectedRow().path("id").asText();
+        api.put(path + "/" + id, formToJson());
+        refresh();
+        showSuccess("Updated #" + id);
+    }
+
+    /** DELETE: DELETE /spaces/{id}, after asking the user to confirm. */
+    private void deleteItem() throws RestApi.ApiError {
+        String id = requireSelectedRow().path("id").asText();
+        int answer = JOptionPane.showConfirmDialog(this, "Delete #" + id + "?", "Confirm", JOptionPane.YES_NO_OPTION);
+        if (answer != JOptionPane.YES_OPTION) return;
+        api.delete(path + "/" + id);
+        refresh();
+        showSuccess("Deleted #" + id);
+    }
+
+    /** Adds an extra button that works on the selected row (e.g. "Create invoice (SOAP)"). */
+    public void addRowAction(String label, RowAction action) {
+        addButton(label, () -> action.run(requireSelectedRow()));
+    }
+
+    /** Creates a button. If its action fails, the error message is shown in red and in a dialog. */
+    // shortcut: the request runs on the Swing thread, fine with a local server; use SwingWorker for a slow remote one
+    private void addButton(String label, ButtonAction action) {
+        JButton button = new JButton(label);
+        button.addActionListener(event -> {
+            try {
+                action.run();
+            } catch (Exception error) {
+                showError(error.getMessage());
+            }
+        });
+        buttons.add(button);
+    }
+
+    private JsonNode selectedRow() {
+        int index = table.getSelectedRow();
+        if (index < 0) return null;
+        return rows.get(index);
+    }
+
+    private JsonNode requireSelectedRow() throws RestApi.ApiError {
+        JsonNode row = selectedRow();
+        if (row == null) {
+            throw new RestApi.ApiError("Select a row in the table first");
+        }
         return row;
     }
 
+    /** Copies the values of a row into the form (or empties the form if row is null). */
     @SuppressWarnings("unchecked")
     private void fillForm(JsonNode row) {
         for (int i = 0; i < fields.size(); i++) {
-            String value = row == null ? "" : text(row.at(fields.get(i).pointer()));
-            if (inputs.get(i) instanceof JTextField t) t.setText(value);
-            else if (!value.isEmpty()) ((JComboBox<String>) inputs.get(i)).setSelectedItem(value);
+            String value = (row == null) ? "" : textAt(row, fields.get(i).readFrom());
+            JComponent input = inputs.get(i);
+            if (input instanceof JTextField textField) {
+                textField.setText(value);
+            } else if (!value.isEmpty()) {
+                ((JComboBox<String>) input).setSelectedItem(value);
+            }
         }
     }
 
-    private ObjectNode formJson() {
+    /**
+     * Turns the form into JSON, e.g. {"name":"Room A","kind":"MEETING_ROOM","capacity":"6"}.
+     * Every value is sent as text; the server converts "6" to the number 6 by itself.
+     * Empty fields are not sent, so the server says which required field is missing.
+     */
+    private ObjectNode formToJson() {
         ObjectNode json = RestApi.JSON.createObjectNode();
         for (int i = 0; i < fields.size(); i++) {
-            Field f = fields.get(i);
-            String value = inputs.get(i) instanceof JTextField t ? t.getText().trim()
-                    : (String) ((JComboBox<?>) inputs.get(i)).getSelectedItem();
-            if (value == null || value.isEmpty()) continue; // absent -> the server says which field is required
-            if (f.number() && value.matches("-?[0-9]+(\\.[0-9]+)?")) json.put(f.key(), new BigDecimal(value));
-            else json.put(f.key(), value);
+            JComponent input = inputs.get(i);
+            String value;
+            if (input instanceof JTextField textField) {
+                value = textField.getText().trim();
+            } else {
+                value = (String) ((JComboBox<?>) input).getSelectedItem();
+            }
+            if (value != null && !value.isEmpty()) {
+                json.put(fields.get(i).jsonKey(), value);
+            }
         }
         return json;
     }
 
-    private static String text(JsonNode n) {
-        return n == null || n.isMissingNode() || n.isNull() ? "" : n.asText();
+    /** Reads a value in the JSON with a pointer like "/member/fullName"; "" if it is missing or null. */
+    private static String textAt(JsonNode json, String pointer) {
+        JsonNode value = json.at(pointer);
+        if (value.isMissingNode() || value.isNull()) return "";
+        return value.asText();
     }
 
-    void ok(String message) {
-        status.setForeground(new Color(0, 110, 0));
-        status.setText(message);
+    void showSuccess(String message) {
+        statusLine.setForeground(new Color(0, 110, 0));
+        statusLine.setText(message);
     }
 
-    void error(String message) {
-        status.setForeground(new Color(170, 0, 0));
-        status.setText(message);
+    void showError(String message) {
+        statusLine.setForeground(new Color(170, 0, 0));
+        statusLine.setText(message);
         JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 }
