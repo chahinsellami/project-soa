@@ -11,7 +11,7 @@ import tn.fss.cowork.rest.business.ApiException;
 /**
  * SERVICE LAYER (REST) - Turns an error into an HTTP answer: a status code + the message as text.
  *   ApiException          -> its own status (400, 404, 409, 503)
- *   PersistenceException  -> 409 (MySQL refused: duplicate name, space still has reservations...)
+ *   PersistenceException  -> 409 (the database refused, e.g. a duplicate space name)
  *   anything else         -> 500
  *
  * Jersey calls an ExceptionMapper when a method throws. @Provider makes Jersey find it.
@@ -30,7 +30,7 @@ public class ErrorMapper implements ExceptionMapper<Exception> {
             status = web.getResponse().getStatus();   // e.g. 404 for an unknown URL
         } else if (e instanceof PersistenceException) {
             status = 409;
-            message = "Refused by the database (duplicate name, or the space still has reservations)";
+            message = "Refused by the database (for example a space with this name already exists)";
         }
         return Response.status(status).type(MediaType.TEXT_PLAIN).entity(message).build();
     }

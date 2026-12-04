@@ -16,7 +16,7 @@ import java.net.http.HttpResponse;
  * It uses HttpClient (built into Java) and Jackson (to read and write JSON).
  *
  * If the server answers with an error (status 400 or more), it throws ApiError
- * with the server's message, e.g. "HTTP 409: Email ... is already used by another member".
+ * with the server's message, e.g. "HTTP 409: Meeting Room Olive is already booked during that time".
  */
 public class RestApi {
 
@@ -35,9 +35,7 @@ public class RestApi {
 
     private final HttpClient http = HttpClient.newHttpClient();
 
-    /** Address of the REST service. Can be changed with -Drest.url=... or the REST_URL variable. */
-    private final String baseUrl = System.getProperty("rest.url",
-            System.getenv().getOrDefault("REST_URL", "http://localhost:8080/api"));
+    private final String baseUrl = "http://localhost:8080/api";
 
     public JsonNode get(String path) throws ApiError {
         return send("GET", path, null);
@@ -73,18 +71,15 @@ public class RestApi {
 
             // 2. Send it and read the answer
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-            JsonNode json;
-            if (response.body().isBlank()) {
-                json = JSON.nullNode();   // e.g. 204 No Content after a DELETE
-            } else {
-                json = JSON.readTree(response.body());
-            }
 
-            // 3. An error status? Show the "error" message the server wrote in its JSON
+            // 3. An error status? The server wrote the reason as plain text
             if (response.statusCode() >= 400) {
-                throw new ApiError("HTTP " + response.statusCode() + ": " + json.path("error").asText(response.body()));
+                throw new ApiError("HTTP " + response.statusCode() + ": " + response.body());
             }
-            return json;
+            if (response.body().isBlank()) {
+                return JSON.nullNode();   // e.g. 204 No Content after a DELETE
+            }
+            return JSON.readTree(response.body());
         } catch (IOException e) {
             throw new ApiError("REST service unreachable at " + baseUrl + " (is it started?)");
         } catch (InterruptedException e) {

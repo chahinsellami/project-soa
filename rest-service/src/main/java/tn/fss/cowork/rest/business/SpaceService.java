@@ -6,10 +6,11 @@ import tn.fss.cowork.rest.model.Space;
 import java.util.List;
 
 /**
- * BUSINESS - Everything we can do with spaces (the CRUD).
- * Two rules are checked by MySQL itself (see cowork.sql), which then answers 409 through ErrorMapper:
- *   - two spaces cannot have the same name            (UNIQUE)
- *   - a space that has reservations cannot be deleted (FOREIGN KEY ... RESTRICT)
+ * BUSINESS - Everything we can do with spaces (the CRUD) and its rules:
+ *   - a space that does not exist                     -> 404
+ *   - a space that has reservations cannot be deleted -> 409
+ *   - two spaces cannot have the same name            -> 409, checked by the database itself
+ *     (UNIQUE column), ErrorMapper turns its refusal into 409
  */
 public class SpaceService {
 
@@ -45,10 +46,17 @@ public class SpaceService {
         });
     }
 
-    /** DELETE. */
+    /** DELETE, refused (409) while reservations still point to this space. */
     public void delete(long id) {
         Database.inTransaction(em -> {
-            em.remove(findSpace(em, id));
+            Space space = findSpace(em, id);
+            long reservations = em.createQuery("select count(r) from Reservation r where r.spaceId = :id", Long.class)
+                    .setParameter("id", id)
+                    .getSingleResult();
+            if (reservations > 0) {
+                throw ApiException.conflict(space.name + " has " + reservations + " reservation(s); delete them first");
+            }
+            em.remove(space);
             return null;
         });
     }

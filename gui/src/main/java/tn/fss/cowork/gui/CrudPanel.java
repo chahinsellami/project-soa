@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One tab of the app (Spaces, Members or Reservations).
+ * One tab of the app (Spaces or Reservations).
  *
  *   +-------------------------------+--------------+
  *   |  table of items (from REST)   |  form fields |
@@ -19,7 +19,7 @@ import java.util.List;
  *   | status line (green = ok, red = error)        |
  *   +----------------------------------------------+
  *
- * The same class is used for the three tabs: each tab only says which columns and which fields it has.
+ * The same class is used for both tabs: each tab only says which columns and which fields it has.
  * Every button sends one HTTP request to the REST service (see RestApi).
  */
 public class CrudPanel extends JPanel {
@@ -27,27 +27,22 @@ public class CrudPanel extends JPanel {
     /**
      * A column of the table.
      * title    = the header shown, e.g. "Member"
-     * readFrom = where to read the value in the JSON of a row, e.g. "/member/fullName"
-     *            (this is a "JSON pointer": /member/fullName means json.member.fullName)
+     * readFrom = where to read the value in the JSON of a row, e.g. "/memberName"
+     *            (this is a "JSON pointer": /memberName means json.memberName)
      */
     public record Column(String title, String readFrom) {}
 
     /**
      * A field of the form.
      * label    = the text shown next to the field
-     * jsonKey  = the name sent to the server, e.g. "memberId"
-     * readFrom = where to read its value when a row is selected, e.g. "/member/id"
+     * jsonKey  = the name sent to the server, e.g. "spaceId"
+     * readFrom = where to read its value when a row is selected, e.g. "/spaceId"
      * choices  = a list for a drop-down box, or null for a normal text field
      */
     public record Field(String label, String jsonKey, String readFrom, String[] choices) {}
 
-    /** Something to do with the selected row (used for the "Create invoice" button). */
-    public interface RowAction {
-        void run(JsonNode selectedRow) throws Exception;
-    }
-
     /** What a button does. It may throw an error: the error message is then shown to the user. */
-    private interface ButtonAction {
+    public interface ButtonAction {
         void run() throws Exception;
     }
 
@@ -167,14 +162,9 @@ public class CrudPanel extends JPanel {
         showSuccess("Deleted #" + id);
     }
 
-    /** Adds an extra button that works on the selected row (e.g. "Create invoice (SOAP)"). */
-    public void addRowAction(String label, RowAction action) {
-        addButton(label, () -> action.run(requireSelectedRow()));
-    }
-
     /** Creates a button. If its action fails, the error message is shown in red and in a dialog. */
     // shortcut: the request runs on the Swing thread, fine with a local server; use SwingWorker for a slow remote one
-    private void addButton(String label, ButtonAction action) {
+    public void addButton(String label, ButtonAction action) {
         JButton button = new JButton(label);
         button.addActionListener(event -> {
             try {
@@ -192,7 +182,7 @@ public class CrudPanel extends JPanel {
         return rows.get(index);
     }
 
-    private JsonNode requireSelectedRow() throws RestApi.ApiError {
+    public JsonNode requireSelectedRow() throws RestApi.ApiError {
         JsonNode row = selectedRow();
         if (row == null) {
             throw new RestApi.ApiError("Select a row in the table first");
@@ -236,7 +226,7 @@ public class CrudPanel extends JPanel {
         return json;
     }
 
-    /** Reads a value in the JSON with a pointer like "/member/fullName"; "" if it is missing or null. */
+    /** Reads a value in the JSON with a pointer like "/memberName"; "" if it is missing or null. */
     private static String textAt(JsonNode json, String pointer) {
         JsonNode value = json.at(pointer);
         if (value.isMissingNode() || value.isNull()) return "";

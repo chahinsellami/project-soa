@@ -95,7 +95,8 @@ class RestApiTest {
         assertTrue(invoice.body().contains("\"total\":41.650"), invoice.body()); // 2h x 25 = 50, -30% = 35, +19% VAT
         assertEquals(409, call("POST", "/reservations/" + r + "/invoice", null).status());
 
-        // Delete
+        // Delete: a space with reservations cannot be removed
+        assertEquals(409, call("DELETE", "/spaces/" + s, null).status());
         assertEquals(204, call("DELETE", "/reservations/" + r, null).status());
         assertEquals(404, call("GET", "/reservations/" + r, null).status());
         assertEquals(204, call("DELETE", "/spaces/" + s, null).status());

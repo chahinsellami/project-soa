@@ -9,8 +9,8 @@ import java.util.List;
 
 /**
  * The desktop application that replaces the console (part B3).
- *   Tabs 1 to 3 (Spaces, Members, Reservations) use the REST service.
- *   Tab 4 (Invoices) uses the SOAP service.
+ *   Tabs 1 and 2 (Spaces, Reservations) use the REST service.
+ *   Tab 3 (Invoices) uses the SOAP service.
  *
  * Run it (with both services started):  mvnw -pl gui exec:java
  */
@@ -41,39 +41,30 @@ public class CoworkApp {
                         new Field("Capacity (1-100)", "capacity", "/capacity", null),
                         new Field("Hourly rate (TND)", "hourlyRate", "/hourlyRate", null)));
 
-        // ----- Tab 2: Members -----
-        CrudPanel members = new CrudPanel(api, "/members",
-                List.of(new Column("ID", "/id"),
-                        new Column("Full name", "/fullName"),
-                        new Column("Email", "/email"),
-                        new Column("Phone", "/phone"),
-                        new Column("Plan", "/plan")),
-                List.of(new Field("Full name", "fullName", "/fullName", null),
-                        new Field("Email", "email", "/email", null),
-                        new Field("Phone (8 digits)", "phone", "/phone", null),
-                        new Field("Plan", "plan", "/plan", new String[]{"PAY_AS_YOU_GO", "MONTHLY", "STUDENT"})));
-
-        // ----- Tab 3: Reservations -----
-        // The JSON of a reservation contains the whole member and space, so we can show their names
+        // ----- Tab 2: Reservations -----
         CrudPanel reservations = new CrudPanel(api, "/reservations",
                 List.of(new Column("ID", "/id"),
-                        new Column("Member", "/member/fullName"),
-                        new Column("Space", "/space/name"),
+                        new Column("Member", "/memberName"),
+                        new Column("Email", "/memberEmail"),
+                        new Column("Plan", "/plan"),
+                        new Column("Space ID", "/spaceId"),
                         new Column("Start", "/start"),
                         new Column("End", "/end"),
                         new Column("People", "/attendees"),
                         new Column("Status", "/status"),
                         new Column("Invoice", "/invoiceNumber")),
-                List.of(new Field("Member ID", "memberId", "/member/id", null),
-                        new Field("Space ID", "spaceId", "/space/id", null),
+                List.of(new Field("Member name", "memberName", "/memberName", null),
+                        new Field("Member email", "memberEmail", "/memberEmail", null),
+                        new Field("Plan", "plan", "/plan", new String[]{"PAY_AS_YOU_GO", "MONTHLY", "STUDENT"}),
+                        new Field("Space ID", "spaceId", "/spaceId", null),
                         new Field("Start (2026-12-20T09:00)", "start", "/start", null),
                         new Field("End (2026-12-20T11:00)", "end", "/end", null),
                         new Field("Attendees", "attendees", "/attendees", null),
                         new Field("Status (on update)", "status", "/status", new String[]{"CONFIRMED", "CANCELLED", "COMPLETED"})));
 
         // Extra button: asks the REST service to invoice the selected reservation (REST then calls SOAP)
-        reservations.addRowAction("Create invoice (SOAP)", row -> {
-            String id = row.path("id").asText();
+        reservations.addButton("Create invoice (SOAP)", () -> {
+            String id = reservations.requireSelectedRow().path("id").asText();
             JsonNode invoice = api.post("/reservations/" + id + "/invoice", null);
             reservations.refresh();
             JOptionPane.showMessageDialog(reservations,
@@ -81,10 +72,9 @@ public class CoworkApp {
                     "Invoice created by the SOAP billing service", JOptionPane.INFORMATION_MESSAGE);
         });
 
-        // ----- The window with its 4 tabs -----
+        // ----- The window with its 3 tabs -----
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Spaces", spaces);
-        tabs.addTab("Members", members);
         tabs.addTab("Reservations", reservations);
         tabs.addTab("Invoices (SOAP)", new InvoicePanel());
 
@@ -95,8 +85,8 @@ public class CoworkApp {
         window.setLocationRelativeTo(null);   // center on the screen
         window.setVisible(true);
 
-        // Load the data of the 3 REST tabs at start
-        for (CrudPanel tab : List.of(spaces, members, reservations)) {
+        // Load the data of the 2 REST tabs at start
+        for (CrudPanel tab : List.of(spaces, reservations)) {
             try {
                 tab.refresh();
             } catch (RestApi.ApiError error) {
