@@ -15,6 +15,7 @@
         <module>soap-service</module>
         <module>soap-client</module>
         <module>rest-service</module>
+        <module>gui</module>
     </modules>
 
     <properties>
