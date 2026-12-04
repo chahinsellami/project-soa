@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is XML-WS Runtime 4.0.3 git-revision#a57c222. --><xs:schema xmlns:tns="http://soap.cowork.fss.tn/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://soap.cowork.fss.tn/">
+
+<xs:element name="BillingFault" nillable="true" type="tns:billingFaultInfo"></xs:element>
+
+<xs:element name="createInvoice" type="tns:createInvoice"></xs:element>
+
+<xs:element name="createInvoiceResponse" type="tns:createInvoiceResponse"></xs:element>
+
+<xs:element name="getInvoice" type="tns:getInvoice"></xs:element>
+
+<xs:element name="getInvoiceResponse" type="tns:getInvoiceResponse"></xs:element>
+
+<xs:element name="invoice" type="tns:invoice"></xs:element>
+
+<xs:element name="listInvoicesByMember" type="tns:listInvoicesByMember"></xs:element>
+
+<xs:element name="listInvoicesByMemberResponse" type="tns:listInvoicesByMemberResponse"></xs:element>
+
+<xs:complexType name="getInvoice">
+<xs:sequence>
+<xs:element name="invoiceNumber" type="xs:string" minOccurs="0"></xs:element>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getInvoiceResponse">
+<xs:sequence>
+<xs:element name="invoice" type="tns:invoice" minOccurs="0"></xs:element>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="invoice">
+<xs:sequence>
+<xs:element name="number" type="xs:string" minOccurs="0"></xs:element>
+<xs:element name="reservationId" type="xs:long"></xs:element>
+<xs:element name="memberName" type="xs:string" minOccurs="0"></xs:element>
+<xs:element name="memberEmail" type="xs:string" minOccurs="0"></xs:element>
+<xs:element name="spaceName" type="xs:string" minOccurs="0"></xs:element>
+<xs:element name="hours" type="xs:decimal" minOccurs="0"></xs:element>
+<xs:element name="subtotal" type="xs:decimal" minOccurs="0"></xs:element>
+<xs:element name="discount" type="xs:decimal" minOccurs="0"></xs:element>
+<xs:element name="vat" type="xs:decimal" minOccurs="0"></xs:element>
+<xs:element name="total" type="xs:decimal" minOccurs="0"></xs:element>
+<xs:element name="issuedAt" type="xs:string" minOccurs="0"></xs:element>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="billingFaultInfo">
+<xs:sequence>
+<xs:element name="code" type="xs:string" minOccurs="0"></xs:element>
+<xs:element name="message" type="xs:string" minOccurs="0"></xs:element>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="listInvoicesByMember">
+<xs:sequence>
+<xs:element name="memberEmail" type="xs:string" minOccurs="0"></xs:element>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="listInvoicesByMemberResponse">
+<xs:sequence>
+<xs:element name="invoice" type="tns:invoice" minOccurs="0" maxOccurs="unbounded"></xs:element>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="createInvoice">
+<xs:sequence>
+<xs:element name="request" type="tns:invoiceRequest" minOccurs="0"></xs:element>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="invoiceRequest">
+<xs:sequence>
+<xs:element name="reservationId" type="xs:long"></xs:element>
+<xs:element name="memberName" type="xs:string"></xs:element>
+<xs:element name="memberEmail" type="xs:string"></xs:element>
+<xs:element name="plan" type="tns:plan"></xs:element>
+<xs:element name="spaceName" type="xs:string"></xs:element>
+<xs:element name="hourlyRate" type="xs:decimal"></xs:element>
+<xs:element name="start" type="xs:string"></xs:element>
+<xs:element name="end" type="xs:string"></xs:element>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="createInvoiceResponse">
+<xs:sequence>
+<xs:element name="invoice" type="tns:invoice" minOccurs="0"></xs:element>
+</xs:sequence>
+</xs:complexType>
+
+<xs:simpleType name="plan">
+<xs:restriction base="xs:string">
+<xs:enumeration value="PAY_AS_YOU_GO"></xs:enumeration>
+<xs:enumeration value="MONTHLY"></xs:enumeration>
+<xs:enumeration value="STUDENT"></xs:enumeration>
+</xs:restriction>
+</xs:simpleType>
+</xs:schema>
