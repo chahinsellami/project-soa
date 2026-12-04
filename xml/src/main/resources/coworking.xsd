@@ -1,26 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    coworking.xsd : the RULES that coworking.xml must respect (part A1).
+
+    An XSD (XML Schema) checks two things:
+      1. the STRUCTURE : which elements exist, in which order, how many times
+      2. the VALUES    : the type of each value (number, date, text) and its limits
+
+    The file is organised in 3 parts:
+      PART 1 - simple types  : one value with a restriction (a pattern, a list, a range)
+      PART 2 - complex types : an element made of other elements (a space, a member...)
+      PART 3 - the root      : <coworking>, plus the keys that link reservations to members and spaces
+
+    Java checks the XML against this file in XmlDemo.validate().
+-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
 
-    <!-- ===== Simple types with restrictions ===== -->
+    <!-- ================================================================== -->
+    <!-- PART 1 - SIMPLE TYPES                                              -->
+    <!-- Each one takes a base type (string, decimal...) and restricts it.  -->
+    <!-- ================================================================== -->
 
+    <!-- Id of a space: the letter S followed by exactly 3 digits, e.g. S001 -->
     <xs:simpleType name="SpaceIdType">
         <xs:restriction base="xs:string">
             <xs:pattern value="S\d{3}"/>
         </xs:restriction>
     </xs:simpleType>
 
+    <!-- Id of a member: M + 3 digits, e.g. M001 -->
     <xs:simpleType name="MemberIdType">
         <xs:restriction base="xs:string">
             <xs:pattern value="M\d{3}"/>
         </xs:restriction>
     </xs:simpleType>
 
+    <!-- Id of a reservation: R + 4 digits, e.g. R0001 -->
     <xs:simpleType name="ReservationIdType">
         <xs:restriction base="xs:string">
             <xs:pattern value="R\d{4}"/>
         </xs:restriction>
     </xs:simpleType>
 
+    <!-- The kind of a space: only these 4 words are allowed (enumeration) -->
     <xs:simpleType name="SpaceKindType">
         <xs:restriction base="xs:string">
             <xs:enumeration value="DESK"/>
@@ -30,12 +51,14 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <!-- Capacity: a whole number from 1 (positiveInteger) to 100 (maxInclusive) -->
     <xs:simpleType name="CapacityType">
         <xs:restriction base="xs:positiveInteger">
             <xs:maxInclusive value="100"/>
         </xs:restriction>
     </xs:simpleType>
 
+    <!-- Price in TND: more than 0, at most 1000, at most 3 decimals (millimes) -->
     <xs:simpleType name="PriceType">
         <xs:restriction base="xs:decimal">
             <xs:minExclusive value="0"/>
@@ -44,19 +67,21 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <!-- Email: some text, one @, some text, a dot, at least 2 letters (e.g. name@example.tn) -->
     <xs:simpleType name="EmailType">
         <xs:restriction base="xs:string">
             <xs:pattern value="[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}"/>
         </xs:restriction>
     </xs:simpleType>
 
-    <!-- Tunisian phone number: 8 digits -->
+    <!-- Tunisian phone number: 8 digits, the first one from 2 to 9 (e.g. 98123456) -->
     <xs:simpleType name="PhoneType">
         <xs:restriction base="xs:string">
             <xs:pattern value="[2-9]\d{7}"/>
         </xs:restriction>
     </xs:simpleType>
 
+    <!-- Membership plan: one of 3 words -->
     <xs:simpleType name="PlanType">
         <xs:restriction base="xs:string">
             <xs:enumeration value="PAY_AS_YOU_GO"/>
@@ -65,6 +90,7 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <!-- State of a reservation: one of 3 words -->
     <xs:simpleType name="StatusType">
         <xs:restriction base="xs:string">
             <xs:enumeration value="CONFIRMED"/>
@@ -73,6 +99,7 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <!-- A name: from 2 to 60 characters -->
     <xs:simpleType name="NameType">
         <xs:restriction base="xs:string">
             <xs:minLength value="2"/>
@@ -80,14 +107,21 @@
         </xs:restriction>
     </xs:simpleType>
 
-    <!-- ===== Complex types ===== -->
+    <!-- ================================================================== -->
+    <!-- PART 2 - COMPLEX TYPES                                             -->
+    <!-- xs:sequence = the child elements, in this exact order.             -->
+    <!-- minOccurs="0" = optional ; maxOccurs="unbounded" = as many as you  -->
+    <!-- want. xs:attribute = a value written inside the tag (id="S001").   -->
+    <!-- ================================================================== -->
 
+    <!-- A space: name, kind, capacity, hourly rate, and an optional list of equipment -->
     <xs:complexType name="SpaceType">
         <xs:sequence>
             <xs:element name="name" type="NameType"/>
             <xs:element name="kind" type="SpaceKindType"/>
             <xs:element name="capacity" type="CapacityType"/>
             <xs:element name="hourlyRate" type="PriceType"/>
+            <!-- optional; when present it holds one or more <item> -->
             <xs:element name="equipment" minOccurs="0">
                 <xs:complexType>
                     <xs:sequence>
@@ -99,6 +133,7 @@
         <xs:attribute name="id" type="SpaceIdType" use="required"/>
     </xs:complexType>
 
+    <!-- A member: full name, email, optional phone, plan -->
     <xs:complexType name="MemberType">
         <xs:sequence>
             <xs:element name="fullName" type="NameType"/>
@@ -109,6 +144,8 @@
         <xs:attribute name="id" type="MemberIdType" use="required"/>
     </xs:complexType>
 
+    <!-- A reservation: start and end (xs:dateTime = 2026-12-10T09:00:00) and a status.
+         The attributes member and space hold the ids of the member and the space. -->
     <xs:complexType name="ReservationType">
         <xs:sequence>
             <xs:element name="start" type="xs:dateTime"/>
@@ -120,11 +157,15 @@
         <xs:attribute name="space" type="SpaceIdType" use="required"/>
     </xs:complexType>
 
-    <!-- ===== Root element with keys / references ===== -->
+    <!-- ================================================================== -->
+    <!-- PART 3 - THE ROOT ELEMENT <coworking>                              -->
+    <!-- It holds 3 lists, in this order: spaces, members, reservations.   -->
+    <!-- ================================================================== -->
 
     <xs:element name="coworking">
         <xs:complexType>
             <xs:sequence>
+                <!-- at least one space -->
                 <xs:element name="spaces">
                     <xs:complexType>
                         <xs:sequence>
@@ -132,6 +173,7 @@
                         </xs:sequence>
                     </xs:complexType>
                 </xs:element>
+                <!-- at least one member -->
                 <xs:element name="members">
                     <xs:complexType>
                         <xs:sequence>
@@ -139,6 +181,7 @@
                         </xs:sequence>
                     </xs:complexType>
                 </xs:element>
+                <!-- zero or more reservations -->
                 <xs:element name="reservations">
                     <xs:complexType>
                         <xs:sequence>
@@ -147,10 +190,16 @@
                     </xs:complexType>
                 </xs:element>
             </xs:sequence>
+            <!-- the city is written as an attribute: <coworking city="Sfax"> -->
             <xs:attribute name="city" type="xs:string" use="required"/>
         </xs:complexType>
 
-        <!-- Each id is unique, and reservations must point to existing members and spaces -->
+        <!--
+            KEYS and REFERENCES (like a primary key and a foreign key in a database).
+              xs:key    : the value must be UNIQUE (no two spaces with the same id)
+              xs:keyref : the value must EXIST as a key (the member of a reservation must exist)
+            selector = which elements (an XPath), field = which value of these elements.
+        -->
         <xs:key name="spaceKey">
             <xs:selector xpath="spaces/space"/>
             <xs:field xpath="@id"/>
@@ -163,10 +212,12 @@
             <xs:selector xpath="reservations/reservation"/>
             <xs:field xpath="@id"/>
         </xs:key>
+        <!-- reservation/@space must be the id of an existing space -->
         <xs:keyref name="reservationSpaceRef" refer="spaceKey">
             <xs:selector xpath="reservations/reservation"/>
             <xs:field xpath="@space"/>
         </xs:keyref>
+        <!-- reservation/@member must be the id of an existing member -->
         <xs:keyref name="reservationMemberRef" refer="memberKey">
             <xs:selector xpath="reservations/reservation"/>
             <xs:field xpath="@member"/>
