@@ -16,8 +16,8 @@ A service-oriented application for booking coworking spaces in Sfax (LSI3, *Arch
  ┌────────────────────────────┐   ┌───────────────────────────────┐
  │ REST booking service       │   │ SOAP billing service          │
  │ Jersey on Tomcat 10 :8080  │──▶│ Jakarta XML WS + JAXB  :8081  │
- │ members / spaces /         │SOAP│ createInvoice / getInvoice / │
- │ reservations  (CRUD)       │   │ listInvoicesByMember          │
+ │ spaces / reservations      │SOAP│ createInvoice / getInvoice    │
+ │ (CRUD)                     │   │                               │
  └─────────────┬──────────────┘   └───────────────────────────────┘
                │ JPA / Hibernate
                ▼
@@ -40,7 +40,7 @@ Each service is split into layers: **model** (entities and business objects), **
 
 ### Why SOAP for billing, and REST for bookings?
 - **Billing → SOAP.** It is a formal contract between departments. The WSDL describes each operation and its typed data exactly, errors are typed (`BillingFault` with a code), and clients get a generated proxy. This fits a strict, stable exchange of financial documents.
-- **Bookings → REST.** These are everyday operations on resources (members, spaces, reservations) used by many clients. HTTP verbs, status codes and lightweight JSON are a natural fit, and REST is easy to call from any language or a browser.
+- **Bookings → REST.** These are everyday operations on resources (spaces, reservations) used by many clients. HTTP verbs, status codes and lightweight JSON are a natural fit, and REST is easy to call from any language or a browser.
 - **Composition:** `POST /api/reservations/{id}/invoice` makes the REST service call the SOAP service. The two styles work together, which shows their interoperability.
 
 ## Prerequisites
@@ -59,15 +59,7 @@ mysql -u root -p < database/cowork.sql      # creates the "cowork" database + te
 ./mvnw install                              # Windows: mvnw.cmd install  (builds and runs the tests)
 ```
 
-The REST service connects to `jdbc:mysql://localhost:3306/cowork` as `root` with an empty password by default. To change this:
-
-```bash
-# environment variables
-set DB_URL=jdbc:mysql://localhost:3306/cowork
-set DB_USER=root
-set DB_PASSWORD=yourpassword
-# or system properties: -Ddb.url=... -Ddb.user=... -Ddb.password=...
-```
+The REST service connects to `jdbc:mysql://localhost:3306/cowork` as `root` with an empty password by default (see `persistence.xml`). To change it, add for example `-Djakarta.persistence.jdbc.password=yourpassword` when starting it.
 
 ## Running (one terminal per service, in this order)
 
@@ -88,7 +80,7 @@ Console demos:
 **No MySQL at hand?** You can run the REST service on an in-memory database (the data is lost when it stops):
 
 ```bash
-./mvnw -pl rest-service exec:java -Dexec.classpathScope=test "-Ddb.url=jdbc:h2:mem:cowork;MODE=MySQL;DB_CLOSE_DELAY=-1" -Ddb.user=sa -Ddb.schema=create
+./mvnw -pl rest-service exec:java -Dexec.classpathScope=test "-Djakarta.persistence.jdbc.url=jdbc:h2:mem:cowork;MODE=MySQL;DB_CLOSE_DELAY=-1" -Djakarta.persistence.jdbc.user=sa -Dhibernate.hbm2ddl.auto=create
 ```
 
 ## SOAP service: web service lifecycle (A3)
@@ -100,8 +92,8 @@ Console demos:
 | Contract | WSDL at `http://localhost:8081/billing?wsdl`, generated XSD at `?xsd=1` (copies in [`soap-client/src/main/resources/wsdl`](soap-client/src/main/resources/wsdl)) |
 | Consuming | `wsimport` (jaxws-maven-plugin) generates the proxy in `soap-client/target/generated-sources`; [`BillingClient.java`](soap-client/src/main/java/tn/fss/cowork/soapclient/BillingClient.java) uses it |
 | Testing | SoapUI: create a project from the WSDL URL, or paste the requests from [`docs/soapui-requests`](docs/soapui-requests) |
-| Errors | [`BillingFault`](soap-service/src/main/java/tn/fss/cowork/soap/service/BillingFault.java) (`@WebFault`) → SOAP Fault with a `<code>` of `NOT_FOUND`, `INVALID_PERIOD`, `INVALID_RATE`, `ALREADY_INVOICED` or `MISSING_FIELD` |
-| JAXB | `Invoice`, `InvoiceRequest`, `LocalDateTimeAdapter`; [`JaxbDemo`](soap-service/src/main/java/tn/fss/cowork/soap/JaxbDemo.java) shows marshal and unmarshal on their own |
+| Errors | [`BillingFault`](soap-service/src/main/java/tn/fss/cowork/soap/service/BillingFault.java) (`@WebFault`) → SOAP Fault with a `<code>` of `NOT_FOUND`, `INVALID_PERIOD`, `INVALID_RATE` or `MISSING_FIELD` |
+| JAXB | `Invoice`, `InvoiceRequest` (`@XmlType`, `@XmlElement`, `@XmlRootElement`); [`JaxbDemo`](soap-service/src/main/java/tn/fss/cowork/soap/JaxbDemo.java) shows marshal and unmarshal on their own |
 
 Operations:
 
@@ -109,7 +101,6 @@ Operations:
 |---|---|---|
 | `createInvoice` | `InvoiceRequest` (reservation, member, plan, space, rate, start, end) | `Invoice`: hours, subtotal, discount (student 30%, monthly 15%), VAT 19%, total in TND |
 | `getInvoice` | invoice number | `Invoice`, or a `NOT_FOUND` fault |
-| `listInvoicesByMember` | member email | list of `Invoice` |
 
 ## REST service: endpoints (B1, B2)
 
@@ -117,36 +108,30 @@ Base URL: `http://localhost:8080/api`. All bodies are JSON.
 
 | Verb | URI | Purpose | Success | Errors |
 |---|---|---|---|---|
-| GET | `/spaces?kind=MEETING_ROOM&minCapacity=5` | list spaces (optional filters) | 200 | |
+| GET | `/spaces` | list spaces | 200 | |
 | GET | `/spaces/{id}` | one space | 200 | 404 |
 | POST | `/spaces` | create | 201 + `Location` | 400, 409 duplicate name |
 | PUT | `/spaces/{id}` | update | 200 | 400, 404, 409 |
 | DELETE | `/spaces/{id}` | delete | 204 | 404, 409 if it has reservations |
-| GET | `/members?plan=STUDENT` | list members | 200 | |
-| GET | `/members/{id}` | one member | 200 | 404 |
-| GET | `/members/{id}/reservations` | a member's reservations | 200 | 404 |
-| POST | `/members` | create | 201 + `Location` | 400, 409 duplicate email |
-| PUT | `/members/{id}` | update | 200 | 400, 404, 409 |
-| DELETE | `/members/{id}` | delete | 204 | 404, 409 if it has reservations |
-| GET | `/reservations?memberId=1&spaceId=2` | list reservations | 200 | |
+| GET | `/reservations` | list reservations | 200 | |
 | GET | `/reservations/{id}` | one reservation | 200 | 404 |
 | POST | `/reservations` | book | 201 + `Location` | 400, 409 overlap |
 | PUT | `/reservations/{id}` | change, cancel or complete (`status`) | 200 | 400, 404, 409 |
 | DELETE | `/reservations/{id}` | delete | 204 | 404 |
 | POST | `/reservations/{id}/invoice` | invoice via the SOAP service | 201 | 404, 409, 503 if SOAP is down |
 
-Errors always use the same shape: `{"status": 409, "error": "Meeting Room Olive is already booked during that time"}`.
+Errors come back as the HTTP status plus the reason as plain text, e.g. `409` + `Meeting Room Olive is already booked during that time`.
 
-Data consistency rules: bean validation on every field (email format, 8-digit phone, capacity 1-100, rate > 0); `end` must be after `start`; attendees cannot exceed the space's capacity; no two confirmed reservations can overlap on the same space; unique email and space name; members and spaces that have reservations cannot be deleted. The same rules are also enforced in MySQL (`UNIQUE`, `CHECK`, `FOREIGN KEY ... ON DELETE RESTRICT`).
+A reservation holds the member's details directly: `memberName`, `memberEmail` and `plan` (the plan decides the invoice discount).
+
+Data consistency rules: bean validation on every field (email format, capacity 1-100, rate > 0); `end` must be after `start`; attendees cannot exceed the space's capacity; no two confirmed reservations can overlap on the same space; unique space name; a space that has reservations cannot be deleted. MySQL enforces them too (`UNIQUE`, `CHECK`, `FOREIGN KEY ... ON DELETE RESTRICT`).
 
 Example requests (Postman or curl):
 
 ```bash
 curl http://localhost:8080/api/spaces
-curl -X POST http://localhost:8080/api/members -H "Content-Type: application/json" \
-     -d '{"fullName":"Sami Gharbi","email":"sami@example.tn","phone":"55111222","plan":"STUDENT"}'
 curl -X POST http://localhost:8080/api/reservations -H "Content-Type: application/json" \
-     -d '{"memberId":4,"spaceId":2,"start":"2026-12-20T09:00","end":"2026-12-20T11:00","attendees":5}'
+     -d '{"memberName":"Sami Gharbi","memberEmail":"sami@example.tn","plan":"STUDENT","spaceId":2,"start":"2026-12-20T09:00","end":"2026-12-20T11:00","attendees":5}'
 curl -X POST http://localhost:8080/api/reservations/5/invoice
 ```
 
@@ -163,7 +148,7 @@ A distributed application is made of components that run on different machines a
 
 | Concept | Where it is in this project |
 |---|---|
-| **Service** | `BillingService` (SOAP) and the `members`/`spaces`/`reservations` resources (REST): independent, reusable functions exposed on the network |
+| **Service** | `BillingService` (SOAP) and the `spaces`/`reservations` resources (REST): independent, reusable functions exposed on the network |
 | **Contract** | The **WSDL** + XSD of the billing service (operations, messages, types, faults). For REST, the URIs, verbs and JSON format documented above |
 | **Proxy (stub)** | The classes generated by `wsimport` (`BillingService_Service`, `BillingService` port), used by the console client, the GUI and the REST service. They turn a Java method call into a SOAP message |
 | **Skeleton** | The JAX-WS runtime behind `Endpoint.publish` (and Jersey's servlet for REST). It receives the message, unmarshals it with JAXB, calls the Java method and marshals the reply |
