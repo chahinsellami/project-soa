@@ -12,7 +12,7 @@
 
     <properties>
         <!-- default class for mvn exec:java; override with -Dexec.mainClass=... -->
-        <exec.mainClass>tn.fss.cowork.soapclient.BillingClient</exec.mainClass>
+        <exec.mainClass>tn.fss.cowork.soapclient.SoapClient</exec.mainClass>
     </properties>
     <name>A3 - SOAP client (proxy generated from the WSDL)</name>
 

@@ -12,7 +12,7 @@
 
     <properties>
         <!-- default class for mvn exec:java; override with -Dexec.mainClass=... -->
-        <exec.mainClass>tn.fss.cowork.soap.BillingPublisher</exec.mainClass>
+        <exec.mainClass>tn.fss.cowork.soap.SoapServer</exec.mainClass>
     </properties>
     <name>A3 - SOAP billing service (Jakarta XML WS + JAXB)</name>
 

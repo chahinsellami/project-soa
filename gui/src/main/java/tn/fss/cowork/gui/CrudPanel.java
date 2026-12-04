@@ -19,7 +19,7 @@ import java.util.List;
  *   +----------------------------------------------+
  *
  * The same class is used for both tabs: each tab only says which columns and which fields it has.
- * Every button sends one HTTP request to the REST service (see RestApi).
+ * Every button sends one HTTP request to the REST service (see RestClient).
  */
 public class CrudPanel extends JPanel {
 
@@ -45,7 +45,7 @@ public class CrudPanel extends JPanel {
         void run() throws Exception;
     }
 
-    private final RestApi api;
+    private final RestClient api;
     private final String path;                                  // e.g. "/spaces"
     private final List<Column> columns;
     private final List<Field> fields;
@@ -55,7 +55,7 @@ public class CrudPanel extends JPanel {
     private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
     private List<JsonNode> rows = new ArrayList<>();            // the JSON of each table row
 
-    public CrudPanel(RestApi api, String path, List<Column> columns, List<Field> fields) {
+    public CrudPanel(RestClient api, String path, List<Column> columns, List<Field> fields) {
         super(new BorderLayout(8, 8));
         this.api = api;
         this.path = path;
@@ -112,7 +112,7 @@ public class CrudPanel extends JPanel {
     }
 
     /** READ: GET /spaces, then show every item in the table. */
-    public void refresh() throws RestApi.ApiError {
+    public void refresh() throws RestClient.ApiError {
         JsonNode list = api.get(path);
         rows = new ArrayList<>();
         tableModel.setRowCount(0);   // empty the table
@@ -127,20 +127,20 @@ public class CrudPanel extends JPanel {
     }
 
     /** CREATE: POST /spaces with the form as JSON. */
-    private void addItem() throws RestApi.ApiError {
+    private void addItem() throws RestClient.ApiError {
         api.post(path, formToJson());
         refresh();
     }
 
     /** UPDATE: PUT /spaces/{id} with the form as JSON. */
-    private void updateItem() throws RestApi.ApiError {
+    private void updateItem() throws RestClient.ApiError {
         String id = requireSelectedRow().path("id").asText();
         api.put(path + "/" + id, formToJson());
         refresh();
     }
 
     /** DELETE: DELETE /spaces/{id} */
-    private void deleteItem() throws RestApi.ApiError {
+    private void deleteItem() throws RestClient.ApiError {
         String id = requireSelectedRow().path("id").asText();
         api.delete(path + "/" + id);
         refresh();
@@ -161,10 +161,10 @@ public class CrudPanel extends JPanel {
     }
 
     /** The JSON of the selected row, or an error if no row is selected. */
-    public JsonNode requireSelectedRow() throws RestApi.ApiError {
+    public JsonNode requireSelectedRow() throws RestClient.ApiError {
         int index = table.getSelectedRow();
         if (index < 0) {
-            throw new RestApi.ApiError("Select a row in the table first");
+            throw new RestClient.ApiError("Select a row in the table first");
         }
         return rows.get(index);
     }
@@ -192,7 +192,7 @@ public class CrudPanel extends JPanel {
      * Empty fields are not sent, so the server says which required field is missing.
      */
     private ObjectNode formToJson() {
-        ObjectNode json = RestApi.JSON.createObjectNode();
+        ObjectNode json = RestClient.JSON.createObjectNode();
         for (int i = 0; i < fields.size(); i++) {
             JComponent input = inputs.get(i);
             String value;

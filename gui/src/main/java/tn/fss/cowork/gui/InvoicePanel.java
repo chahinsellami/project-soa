@@ -1,7 +1,7 @@
 package tn.fss.cowork.gui;
 
 import jakarta.xml.ws.WebServiceException;
-import tn.fss.cowork.soapclient.BillingClient;
+import tn.fss.cowork.soapclient.SoapClient;
 import tn.fss.cowork.soapclient.generated.BillingFault;
 import tn.fss.cowork.soapclient.generated.Invoice;
 
@@ -10,7 +10,7 @@ import java.awt.*;
 
 /**
  * The "Invoices" tab: calls the SOAP billing service DIRECTLY, through the generated proxy
- * (the same BillingClient as the console demo). SOAP Faults are shown to the user.
+ * (the same SoapClient as the console demo). SOAP Faults are shown to the user.
  */
 public class InvoicePanel extends JPanel {
 
@@ -41,7 +41,7 @@ public class InvoicePanel extends JPanel {
     /** SOAP call getInvoice, then show the invoice or the error. */
     private void findInvoice() {
         try {
-            Invoice i = BillingClient.connect().getInvoice(numberField.getText().trim());
+            Invoice i = SoapClient.connect().getInvoice(numberField.getText().trim());
             output.setForeground(Color.BLACK);
             output.setText("Invoice      " + i.getNumber() + "   (issued " + i.getIssuedAt() + ")\n"
                     + "Reservation  #" + i.getReservationId() + "\n"
@@ -57,7 +57,7 @@ public class InvoicePanel extends JPanel {
             showError("SOAP Fault " + fault.getFaultInfo().getCode() + ": " + fault.getFaultInfo().getMessage());
         } catch (WebServiceException down) {
             // the SOAP service is not running
-            showError("SOAP service unreachable at " + BillingClient.url());
+            showError("SOAP service unreachable at " + SoapClient.url());
         }
     }
 

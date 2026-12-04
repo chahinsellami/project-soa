@@ -18,7 +18,7 @@ import java.net.http.HttpResponse;
  * If the server answers with an error (status 400 or more), it throws ApiError
  * with the server's message, e.g. "HTTP 409: Meeting Room Olive is already booked during that time".
  */
-public class RestApi {
+public class RestClient {
 
     /** An error to show to the user. */
     public static class ApiError extends Exception {

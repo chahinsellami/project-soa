@@ -5,7 +5,7 @@ import org.apache.catalina.startup.Tomcat;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import tn.fss.cowork.soap.service.BillingService;
+import tn.fss.cowork.soap.service.BillingSoapService;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -34,7 +34,7 @@ class RestApiTest {
         System.setProperty("jakarta.persistence.jdbc.user", "sa");
         System.setProperty("hibernate.hbm2ddl.auto", "create-drop");   // H2 builds the tables from the entities
         System.setProperty("billing.url", "http://localhost:18081/billing");
-        soap = Endpoint.publish("http://localhost:18081/billing", new BillingService());
+        soap = Endpoint.publish("http://localhost:18081/billing", new BillingSoapService());
         tomcat = RestServer.start(PORT);
     }
 

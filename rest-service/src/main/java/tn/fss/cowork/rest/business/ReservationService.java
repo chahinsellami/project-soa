@@ -18,7 +18,7 @@ import java.util.List;
  */
 public class ReservationService {
 
-    private final BillingGateway billing = new BillingGateway();
+    private final SoapBillingCaller billing = new SoapBillingCaller();
 
     /** READ all. */
     public List<Reservation> list() {

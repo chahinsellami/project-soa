@@ -27,7 +27,7 @@ public class CoworkApp {
         } catch (Exception ignored) {
             // the default Java look is fine too
         }
-        RestApi api = new RestApi();
+        RestClient api = new RestClient();
 
         // ----- Tab 1: Spaces -----
         CrudPanel spaces = new CrudPanel(api, "/spaces",
@@ -87,7 +87,7 @@ public class CoworkApp {
         for (CrudPanel tab : List.of(spaces, reservations)) {
             try {
                 tab.refresh();
-            } catch (RestApi.ApiError error) {
+            } catch (RestClient.ApiError error) {
                 tab.showError(error.getMessage());
                 break;   // if the server is down, one error dialog is enough
             }
