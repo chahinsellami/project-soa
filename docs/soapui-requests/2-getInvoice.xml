@@ -1,0 +1,8 @@
+<!-- Use the number returned by createInvoice -->
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://soap.cowork.fss.tn/">
+  <S:Body>
+    <b:getInvoice>
+      <invoiceNumber>INV-2026-0001</invoiceNumber>
+    </b:getInvoice>
+  </S:Body>
+</S:Envelope>

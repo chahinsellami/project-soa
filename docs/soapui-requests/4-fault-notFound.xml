@@ -1,0 +1,8 @@
+<!-- Expected: SOAP Fault with detail code NOT_FOUND -->
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://soap.cowork.fss.tn/">
+  <S:Body>
+    <b:getInvoice>
+      <invoiceNumber>INV-2026-9999</invoiceNumber>
+    </b:getInvoice>
+  </S:Body>
+</S:Envelope>

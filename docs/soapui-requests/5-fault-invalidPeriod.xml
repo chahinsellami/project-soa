@@ -1,0 +1,17 @@
+<!-- Expected: SOAP Fault with detail code INVALID_PERIOD (end before start) -->
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://soap.cowork.fss.tn/">
+  <S:Body>
+    <b:createInvoice>
+      <request>
+        <reservationId>102</reservationId>
+        <memberName>Ines Kammoun</memberName>
+        <memberEmail>ines.kammoun@example.tn</memberEmail>
+        <plan>PAY_AS_YOU_GO</plan>
+        <spaceName>Private Office Medina</spaceName>
+        <hourlyRate>15.000</hourlyRate>
+        <start>2026-12-12T12:00</start>
+        <end>2026-12-12T10:00</end>
+      </request>
+    </b:createInvoice>
+  </S:Body>
+</S:Envelope>

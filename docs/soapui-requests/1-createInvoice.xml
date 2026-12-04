@@ -1,0 +1,17 @@
+<!-- POST http://localhost:8081/billing   (Content-Type: text/xml) -->
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://soap.cowork.fss.tn/">
+  <S:Body>
+    <b:createInvoice>
+      <request>
+        <reservationId>101</reservationId>
+        <memberName>Youssef Trabelsi</memberName>
+        <memberEmail>youssef.trabelsi@example.tn</memberEmail>
+        <plan>STUDENT</plan>
+        <spaceName>Meeting Room Olive</spaceName>
+        <hourlyRate>25.000</hourlyRate>
+        <start>2026-12-10T09:00</start>
+        <end>2026-12-10T11:30</end>
+      </request>
+    </b:createInvoice>
+  </S:Body>
+</S:Envelope>
