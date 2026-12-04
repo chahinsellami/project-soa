@@ -15,8 +15,7 @@ import java.util.List;
  *   +-------------------------------+--------------+
  *   |  table of items (from REST)   |  form fields |
  *   +-------------------------------+--------------+
- *   | Refresh  Add  Update  Delete  Clear form     |
- *   | status line (green = ok, red = error)        |
+ *   | Refresh  Add  Update  Delete                 |
  *   +----------------------------------------------+
  *
  * The same class is used for both tabs: each tab only says which columns and which fields it has.
@@ -53,7 +52,6 @@ public class CrudPanel extends JPanel {
     private final List<JComponent> inputs = new ArrayList<>();  // one text field or combo box per Field
     private final DefaultTableModel tableModel;
     private final JTable table;
-    private final JLabel statusLine = new JLabel(" ");
     private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
     private List<JsonNode> rows = new ArrayList<>();            // the JSON of each table row
 
@@ -81,7 +79,7 @@ public class CrudPanel extends JPanel {
         // When the user clicks a row, copy its values into the form
         table.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
-                fillForm(selectedRow());
+                fillForm();
             }
         });
         add(new JScrollPane(table), BorderLayout.CENTER);
@@ -110,15 +108,7 @@ public class CrudPanel extends JPanel {
         addButton("Add", this::addItem);
         addButton("Update", this::updateItem);
         addButton("Delete", this::deleteItem);
-        addButton("Clear form", () -> {
-            table.clearSelection();
-            fillForm(null);
-        });
-
-        JPanel bottom = new JPanel(new BorderLayout());
-        bottom.add(buttons, BorderLayout.NORTH);
-        bottom.add(statusLine, BorderLayout.SOUTH);
-        add(bottom, BorderLayout.SOUTH);
+        add(buttons, BorderLayout.SOUTH);
     }
 
     /** READ: GET /spaces, then show every item in the table. */
@@ -134,14 +124,12 @@ public class CrudPanel extends JPanel {
             }
             tableModel.addRow(cells);
         }
-        showSuccess(rows.size() + " item(s) loaded from " + path);
     }
 
     /** CREATE: POST /spaces with the form as JSON. */
     private void addItem() throws RestApi.ApiError {
-        JsonNode created = api.post(path, formToJson());
+        api.post(path, formToJson());
         refresh();
-        showSuccess("Created #" + created.path("id").asText());
     }
 
     /** UPDATE: PUT /spaces/{id} with the form as JSON. */
@@ -149,20 +137,16 @@ public class CrudPanel extends JPanel {
         String id = requireSelectedRow().path("id").asText();
         api.put(path + "/" + id, formToJson());
         refresh();
-        showSuccess("Updated #" + id);
     }
 
-    /** DELETE: DELETE /spaces/{id}, after asking the user to confirm. */
+    /** DELETE: DELETE /spaces/{id} */
     private void deleteItem() throws RestApi.ApiError {
         String id = requireSelectedRow().path("id").asText();
-        int answer = JOptionPane.showConfirmDialog(this, "Delete #" + id + "?", "Confirm", JOptionPane.YES_NO_OPTION);
-        if (answer != JOptionPane.YES_OPTION) return;
         api.delete(path + "/" + id);
         refresh();
-        showSuccess("Deleted #" + id);
     }
 
-    /** Creates a button. If its action fails, the error message is shown in red and in a dialog. */
+    /** Creates a button. If its action fails, the error message is shown in a dialog. */
     // shortcut: the request runs on the Swing thread, fine with a local server; use SwingWorker for a slow remote one
     public void addButton(String label, ButtonAction action) {
         JButton button = new JButton(label);
@@ -176,25 +160,23 @@ public class CrudPanel extends JPanel {
         buttons.add(button);
     }
 
-    private JsonNode selectedRow() {
+    /** The JSON of the selected row, or an error if no row is selected. */
+    public JsonNode requireSelectedRow() throws RestApi.ApiError {
         int index = table.getSelectedRow();
-        if (index < 0) return null;
+        if (index < 0) {
+            throw new RestApi.ApiError("Select a row in the table first");
+        }
         return rows.get(index);
     }
 
-    public JsonNode requireSelectedRow() throws RestApi.ApiError {
-        JsonNode row = selectedRow();
-        if (row == null) {
-            throw new RestApi.ApiError("Select a row in the table first");
-        }
-        return row;
-    }
-
-    /** Copies the values of a row into the form (or empties the form if row is null). */
+    /** Copies the values of the selected row into the form. */
     @SuppressWarnings("unchecked")
-    private void fillForm(JsonNode row) {
+    private void fillForm() {
+        int index = table.getSelectedRow();
+        if (index < 0) return;   // nothing selected (e.g. the table was just reloaded)
+        JsonNode row = rows.get(index);
         for (int i = 0; i < fields.size(); i++) {
-            String value = (row == null) ? "" : textAt(row, fields.get(i).readFrom());
+            String value = textAt(row, fields.get(i).readFrom());
             JComponent input = inputs.get(i);
             if (input instanceof JTextField textField) {
                 textField.setText(value);
@@ -233,14 +215,7 @@ public class CrudPanel extends JPanel {
         return value.asText();
     }
 
-    void showSuccess(String message) {
-        statusLine.setForeground(new Color(0, 110, 0));
-        statusLine.setText(message);
-    }
-
     void showError(String message) {
-        statusLine.setForeground(new Color(170, 0, 0));
-        statusLine.setText(message);
         JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 }
