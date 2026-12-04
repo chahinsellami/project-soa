@@ -6,63 +6,86 @@ import tn.fss.cowork.rest.model.SpaceKind;
 
 import java.util.List;
 
+/**
+ * BUSINESS - Everything we can do with spaces (the CRUD) and its rules:
+ *   - two spaces cannot have the same name            -> 409
+ *   - a space that has reservations cannot be deleted -> 409
+ *   - a space that does not exist                     -> 404
+ */
 public class SpaceService {
 
+    /** READ all, with two optional filters: the kind, and a minimum capacity. */
     public List<Space> list(SpaceKind kind, Integer minCapacity) {
-        return Database.tx(em -> em.createQuery(
-                        "select s from Space s where (:kind is null or s.kind = :kind)"
-                                + " and s.capacity >= :min order by s.id", Space.class)
+        int minimum = (minCapacity == null) ? 0 : minCapacity;
+        return Database.inTransaction(em -> em.createQuery(
+                        "select s from Space s where (:kind is null or s.kind = :kind) and s.capacity >= :min order by s.id",
+                        Space.class)
                 .setParameter("kind", kind)
-                .setParameter("min", minCapacity == null ? 0 : minCapacity)
+                .setParameter("min", minimum)
                 .getResultList());
     }
 
+    /** READ one. */
     public Space get(long id) {
-        return Database.tx(em -> find(em, id));
+        return Database.inTransaction(em -> findSpace(em, id));
     }
 
-    public Space create(Space s) {
-        s.id = null;
-        return Database.tx(em -> {
-            checkNameFree(em, s.name, -1L);
-            em.persist(s);
-            return s;
+    /** CREATE. */
+    public Space create(Space space) {
+        space.id = null;
+        return Database.inTransaction(em -> {
+            checkNameIsFree(em, space.name, -1);
+            em.persist(space);
+            return space;
         });
     }
 
-    public Space update(long id, Space changes) {
-        return Database.tx(em -> {
-            Space s = find(em, id);
-            checkNameFree(em, changes.name, id);
-            s.name = changes.name;
-            s.kind = changes.kind;
-            s.capacity = changes.capacity;
-            s.hourlyRate = changes.hourlyRate;
-            return s;
+    /** UPDATE. */
+    public Space update(long id, Space newValues) {
+        return Database.inTransaction(em -> {
+            Space space = findSpace(em, id);
+            checkNameIsFree(em, newValues.name, id);
+            space.name = newValues.name;
+            space.kind = newValues.kind;
+            space.capacity = newValues.capacity;
+            space.hourlyRate = newValues.hourlyRate;
+            return space;
         });
     }
 
+    /** DELETE. */
     public void delete(long id) {
-        Database.tx(em -> {
-            Space s = find(em, id);
-            long bookings = em.createQuery("select count(r) from Reservation r where r.space.id = :id", Long.class)
-                    .setParameter("id", id).getSingleResult();
-            if (bookings > 0)
-                throw ApiException.conflict("Space " + id + " has " + bookings + " reservation(s); delete them first");
-            em.remove(s);
+        Database.inTransaction(em -> {
+            Space space = findSpace(em, id);
+            long reservations = em.createQuery("select count(r) from Reservation r where r.space.id = :id", Long.class)
+                    .setParameter("id", id)
+                    .getSingleResult();
+            if (reservations > 0) {
+                throw ApiException.conflict("Space " + id + " has " + reservations + " reservation(s); delete them first");
+            }
+            em.remove(space);
             return null;
         });
     }
 
-    static Space find(EntityManager em, long id) {
-        Space s = em.find(Space.class, id);
-        if (s == null) throw ApiException.notFound("Space " + id + " not found");
-        return s;
+    /** Finds a space or throws 404. */
+    static Space findSpace(EntityManager em, long id) {
+        Space space = em.find(Space.class, id);
+        if (space == null) {
+            throw ApiException.notFound("Space " + id + " not found");
+        }
+        return space;
     }
 
-    private static void checkNameFree(EntityManager em, String name, long exceptId) {
-        long n = em.createQuery("select count(s) from Space s where lower(s.name) = lower(:n) and s.id <> :id", Long.class)
-                .setParameter("n", name).setParameter("id", exceptId).getSingleResult();
-        if (n > 0) throw ApiException.conflict("A space named " + name + " already exists");
+    /** Throws 409 if another space (not exceptId) already has this name. */
+    private static void checkNameIsFree(EntityManager em, String name, long exceptId) {
+        long count = em.createQuery(
+                        "select count(s) from Space s where lower(s.name) = lower(:name) and s.id <> :exceptId", Long.class)
+                .setParameter("name", name)
+                .setParameter("exceptId", exceptId)
+                .getSingleResult();
+        if (count > 0) {
+            throw ApiException.conflict("A space named " + name + " already exists");
+        }
     }
 }

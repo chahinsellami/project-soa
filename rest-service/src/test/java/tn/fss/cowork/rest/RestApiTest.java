@@ -16,7 +16,11 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** End-to-end: real HTTP calls on the embedded Tomcat, H2 in place of MySQL, real SOAP billing service. */
+/**
+ * Automatic end-to-end test (run with: mvnw test).
+ * It starts the real SOAP service and the real REST server, uses H2 (an in-memory database) instead
+ * of MySQL, and sends real HTTP requests, checking every status code.
+ */
 class RestApiTest {
 
     static Tomcat tomcat;

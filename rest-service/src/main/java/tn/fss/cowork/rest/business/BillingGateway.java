@@ -8,28 +8,38 @@ import tn.fss.cowork.soapclient.generated.Invoice;
 import tn.fss.cowork.soapclient.generated.InvoiceRequest;
 import tn.fss.cowork.soapclient.generated.Plan;
 
-/** Service composition: the REST service calls the SOAP billing service through its generated proxy. */
+/**
+ * BUSINESS - The REST service calling the SOAP service ("service composition").
+ * It uses the same generated proxy as the console client (module soap-client).
+ */
 public class BillingGateway {
 
-    public Invoice createInvoice(Reservation r) {
-        InvoiceRequest req = new InvoiceRequest();
-        req.setReservationId(r.id);
-        req.setMemberName(r.member.fullName);
-        req.setMemberEmail(r.member.email);
-        req.setPlan(Plan.valueOf(r.member.plan.name()));
-        req.setSpaceName(r.space.name);
-        req.setHourlyRate(r.space.hourlyRate);
-        req.setStart(r.start.toString());
-        req.setEnd(r.end.toString());
+    public Invoice createInvoice(Reservation reservation) {
+        // 1. Copy the reservation into the SOAP request object
+        InvoiceRequest request = new InvoiceRequest();
+        request.setReservationId(reservation.id);
+        request.setMemberName(reservation.member.fullName);
+        request.setMemberEmail(reservation.member.email);
+        request.setPlan(Plan.valueOf(reservation.member.plan.name()));   // our enum -> the generated enum
+        request.setSpaceName(reservation.space.name);
+        request.setHourlyRate(reservation.space.hourlyRate);
+        request.setStart(reservation.start.toString());
+        request.setEnd(reservation.end.toString());
+
+        // Technical detail: Tomcat's threads cannot find the JAX-WS library by themselves when the
+        // server is started with "mvnw exec:java", so we lend them our class loader during the call.
         Thread thread = Thread.currentThread();
         ClassLoader previous = thread.getContextClassLoader();
-        // Tomcat request threads do not see JAX-WS/JAXB when started with mvn exec:java
         thread.setContextClassLoader(BillingGateway.class.getClassLoader());
+
+        // 2. Call the SOAP service and turn its errors into HTTP errors
         try {
-            return BillingClient.connect().createInvoice(req);
+            return BillingClient.connect().createInvoice(request);
         } catch (BillingFault fault) {
+            // the SOAP service refused (SOAP Fault) -> 409 Conflict
             throw ApiException.conflict("Billing refused: " + fault.getFaultInfo().getMessage());
         } catch (WebServiceException down) {
+            // the SOAP service is not running -> 503 Service Unavailable
             throw new ApiException(503, "Billing SOAP service is unreachable at " + BillingClient.url());
         } finally {
             thread.setContextClassLoader(previous);

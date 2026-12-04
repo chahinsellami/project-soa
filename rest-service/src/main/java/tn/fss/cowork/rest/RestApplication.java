@@ -2,13 +2,15 @@ package tn.fss.cowork.rest;
 
 import org.glassfish.jersey.jackson.JacksonFeature;
 import org.glassfish.jersey.server.ResourceConfig;
-import org.glassfish.jersey.server.ServerProperties;
 
-/** Jersey configuration: scans resources, error mappers and JSON settings in the resource package. */
+/**
+ * Configuration of Jersey (our JAX-RS implementation).
+ * It scans the "resource" package and finds the resources, the error mappers and the JSON settings.
+ */
 public class RestApplication extends ResourceConfig {
     public RestApplication() {
         packages("tn.fss.cowork.rest.resource");
-        register(JacksonFeature.withoutExceptionMappers()); // our ErrorMappers give the JSON error shape
-        property(ServerProperties.BV_SEND_ERROR_IN_RESPONSE, true);
+        // Use Jackson for JSON, but keep our own error messages (ErrorMappers)
+        register(JacksonFeature.withoutExceptionMappers());
     }
 }
