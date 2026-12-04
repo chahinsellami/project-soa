@@ -12,6 +12,7 @@
 
     <modules>
         <module>xml</module>
+        <module>soap-service</module>
     </modules>
 
     <properties>
