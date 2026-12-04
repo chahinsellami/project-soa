@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Automatic checks for the billing rules (run with: mvnw test). */
 class BillingManagerTest {
 
     final BillingManager manager = new BillingManager();

@@ -10,9 +10,16 @@ import tn.fss.cowork.soap.model.Invoice;
 import tn.fss.cowork.soap.model.InvoiceRequest;
 
 import java.util.List;
-import java.util.function.Supplier;
 
-/** Service layer: exposes the billing business logic as a SOAP web service. */
+/**
+ * SERVICE LAYER - The SOAP web service. It only exposes the business layer on the network.
+ *
+ * Annotations (JAX-WS reads them to generate the WSDL):
+ *   @WebService : this class is a web service (name of the service, of the port, XML namespace)
+ *   @WebMethod  : this method is an operation of the service
+ *   @WebParam   : name of the parameter in the XML message
+ *   @WebResult  : name of the result in the XML message
+ */
 @WebService(serviceName = "BillingService", portName = "BillingPort",
         targetNamespace = "http://soap.cowork.fss.tn/")
 public class BillingService {
@@ -22,30 +29,34 @@ public class BillingService {
     @WebMethod(operationName = "createInvoice")
     @WebResult(name = "invoice")
     public Invoice createInvoice(@WebParam(name = "request") InvoiceRequest request) throws BillingFault {
-        return call(() -> manager.createInvoice(request));
+        try {
+            return manager.createInvoice(request);
+        } catch (BillingException e) {
+            throw toSoapFault(e);
+        }
     }
 
     @WebMethod(operationName = "getInvoice")
     @WebResult(name = "invoice")
     public Invoice getInvoice(@WebParam(name = "invoiceNumber") String invoiceNumber) throws BillingFault {
-        return call(() -> manager.getInvoice(invoiceNumber));
+        try {
+            return manager.getInvoice(invoiceNumber);
+        } catch (BillingException e) {
+            throw toSoapFault(e);
+        }
     }
 
     @WebMethod(operationName = "listInvoicesByMember")
     @WebResult(name = "invoice")
-    public List<Invoice> listInvoicesByMember(@WebParam(name = "memberEmail") String memberEmail) throws BillingFault {
-        return call(() -> manager.invoicesOf(memberEmail));
+    public List<Invoice> listInvoicesByMember(@WebParam(name = "memberEmail") String memberEmail) {
+        return manager.invoicesOf(memberEmail);
     }
 
-    /** Turns business errors into SOAP Faults. */
-    private static <T> T call(Supplier<T> action) throws BillingFault {
-        try {
-            return action.get();
-        } catch (BillingException e) {
-            BillingFaultInfo info = new BillingFaultInfo();
-            info.code = e.code;
-            info.message = e.getMessage();
-            throw new BillingFault(e.getMessage(), info);
-        }
+    /** Turns a business error into the SOAP Fault that the client will receive. */
+    private static BillingFault toSoapFault(BillingException e) {
+        BillingFaultInfo info = new BillingFaultInfo();
+        info.code = e.code;
+        info.message = e.getMessage();
+        return new BillingFault(e.getMessage(), info);
     }
 }
