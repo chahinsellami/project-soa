@@ -40,7 +40,7 @@ A service-oriented application for booking coworking spaces in Sfax (LSI3, *Arch
 
 We renamed the classes so that each name shows its role. If a name starts with **Soap** or **Rest**, that is the technology it uses.
 
-| Folder (module) | What it is | The file to show |
+| Module | Role | Key files |
 |---|---|---|
 | `xml/` | Part A1: XML, XSD, XPath | [`coworking.xml`](xml/src/main/resources/coworking.xml), [`coworking.xsd`](xml/src/main/resources/coworking.xsd), [`XmlDemo.java`](xml/src/main/java/tn/fss/cowork/xml/XmlDemo.java) |
 | `soap-service/` | The SOAP **server** (billing) | [`SoapServer.java`](soap-service/src/main/java/tn/fss/cowork/soap/SoapServer.java) (starts it), [`BillingSoapService.java`](soap-service/src/main/java/tn/fss/cowork/soap/service/BillingSoapService.java) (the web service), [`BillingManager.java`](soap-service/src/main/java/tn/fss/cowork/soap/business/BillingManager.java) (the pricing rules) |
