@@ -3,6 +3,8 @@ package tn.fss.cowork.gui;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import com.formdev.flatlaf.ui.FlatLineBorder;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -13,7 +15,8 @@ import java.util.List;
  * One tab of the app (Spaces or Reservations).
  *
  *   +-------------------------------+--------------+
- *   |  table of items (from REST)   |  form fields |
+ *   |  table of items (from REST)   |  "Details"   |
+ *   |                               |  form fields |
  *   +-------------------------------+--------------+
  *   | Refresh  Add  Update  Delete                 |
  *   +----------------------------------------------+
@@ -56,12 +59,12 @@ public class CrudPanel extends JPanel {
     private List<JsonNode> rows = new ArrayList<>();            // the JSON of each table row
 
     public CrudPanel(RestClient api, String path, List<Column> columns, List<Field> fields) {
-        super(new BorderLayout(8, 8));
+        super(new BorderLayout(16, 16));
         this.api = api;
         this.path = path;
         this.columns = columns;
         this.fields = fields;
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         // ----- The table (center) -----
         String[] titles = new String[columns.size()];
@@ -82,12 +85,23 @@ public class CrudPanel extends JPanel {
                 fillForm();
             }
         });
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        table.getTableHeader().setFont(table.getTableHeader().getFont().deriveFont(Font.BOLD));
+        JScrollPane tableScroll = new JScrollPane(table);
+        tableScroll.setBorder(new FlatLineBorder(new Insets(1, 1, 1, 1), CoworkApp.BORDER, 1, 12));
+        add(tableScroll, BorderLayout.CENTER);
 
-        // ----- The form (right) -----
-        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
+        // ----- The form (right): a card with a title, then each label above its field -----
+        JPanel form = new JPanel();
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));   // one component under the other
+        JLabel formTitle = new JLabel("Details");
+        formTitle.setFont(formTitle.getFont().deriveFont(Font.BOLD, 17f));
+        JLabel hint = new JLabel("Click a row to edit it");
+        hint.setForeground(Color.GRAY);
+        addToForm(form, formTitle, 2);
+        addToForm(form, hint, 14);
         for (Field field : fields) {
             JLabel label = new JLabel(field.label());
+            label.setFont(label.getFont().deriveFont(Font.BOLD, 12f));
             JComponent input;
             if (field.choices() != null) {
                 input = new JComboBox<>(field.choices());
@@ -95,20 +109,33 @@ public class CrudPanel extends JPanel {
                 input = new JTextField(16);
             }
             label.setLabelFor(input);   // screen readers read the label with the field
-            form.add(label);
-            form.add(input);
+            addToForm(form, label, 4);
+            addToForm(form, input, 12);
             inputs.add(input);
         }
         JPanel right = new JPanel(new BorderLayout());
+        right.setBorder(new FlatLineBorder(new Insets(16, 16, 16, 16), CoworkApp.BORDER, 1, 12));
         right.add(form, BorderLayout.NORTH);
-        add(right, BorderLayout.EAST);
+        right.setPreferredSize(new Dimension(300, right.getPreferredSize().height));   // fixed width, natural height
+        JScrollPane formScroll = new JScrollPane(right);   // scrolls if the window is too small for all fields
+        formScroll.setBorder(null);
+        formScroll.getVerticalScrollBar().setUnitIncrement(16);
+        add(formScroll, BorderLayout.EAST);
 
         // ----- The buttons (bottom) -----
         addButton("Refresh", this::refresh);
-        addButton("Add", this::addItem);
+        CoworkApp.colorButton(addButton("Add", this::addItem), CoworkApp.BLUE);
         addButton("Update", this::updateItem);
-        addButton("Delete", this::deleteItem);
+        CoworkApp.colorButton(addButton("Delete", this::deleteItem), CoworkApp.RED);
+        ((FlowLayout) buttons.getLayout()).setHgap(10);
         add(buttons, BorderLayout.SOUTH);
+    }
+
+    /** Adds a component to the form, left-aligned, with some empty space below it. */
+    private static void addToForm(JPanel form, JComponent component, int spaceBelow) {
+        component.setAlignmentX(LEFT_ALIGNMENT);
+        form.add(component);
+        form.add(Box.createVerticalStrut(spaceBelow));
     }
 
     /** READ: GET /spaces, then show every item in the table. */
@@ -148,8 +175,9 @@ public class CrudPanel extends JPanel {
 
     /** Creates a button. If its action fails, the error message is shown in a dialog. */
     // shortcut: the request runs on the Swing thread, fine with a local server; use SwingWorker for a slow remote one
-    public void addButton(String label, ButtonAction action) {
+    public JButton addButton(String label, ButtonAction action) {
         JButton button = new JButton(label);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.addActionListener(event -> {
             try {
                 action.run();
@@ -158,6 +186,7 @@ public class CrudPanel extends JPanel {
             }
         });
         buttons.add(button);
+        return button;   // returned so the caller can colour it
     }
 
     /** The JSON of the selected row, or an error if no row is selected. */

@@ -37,6 +37,11 @@ public class RestClient {
 
     private final String baseUrl = "http://localhost:8080/api";
 
+    /** The address of the REST service (shown in the header of the window). */
+    public String baseUrl() {
+        return baseUrl;
+    }
+
     public JsonNode get(String path) throws ApiError {
         return send("GET", path, null);
     }

@@ -1,5 +1,6 @@
 package tn.fss.cowork.gui;
 
+import com.formdev.flatlaf.ui.FlatLineBorder;
 import jakarta.xml.ws.WebServiceException;
 import tn.fss.cowork.soapclient.SoapClient;
 import tn.fss.cowork.soapclient.generated.BillingFault;
@@ -18,15 +19,19 @@ public class InvoicePanel extends JPanel {
     private final JTextArea output = new JTextArea();
 
     public InvoicePanel() {
-        super(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        super(new BorderLayout(16, 16));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         // Top: label + text field + button
         JLabel label = new JLabel("Invoice number:");
+        label.setFont(label.getFont().deriveFont(Font.BOLD));
         label.setLabelFor(numberField);
+        numberField.putClientProperty("JTextField.placeholderText", "INV-2026-0001");   // grey example text
+        numberField.addActionListener(event -> findInvoice());   // Enter also searches
         JButton find = new JButton("Find invoice");
+        CoworkApp.colorButton(find, CoworkApp.BLUE);
         find.addActionListener(event -> findInvoice());
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         top.add(label);
         top.add(numberField);
         top.add(find);
@@ -34,15 +39,20 @@ public class InvoicePanel extends JPanel {
 
         // Middle: the result
         output.setEditable(false);
-        output.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
-        add(new JScrollPane(output), BorderLayout.CENTER);
+        output.setFont(new Font("Consolas", Font.PLAIN, 15));
+        output.setBackground(Color.WHITE);   // looks like a printed receipt
+        output.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        output.setText("Type an invoice number and press Enter.\nThe answer comes from the SOAP billing service (getInvoice).");
+        JScrollPane outputScroll = new JScrollPane(output);
+        outputScroll.setBorder(new FlatLineBorder(new Insets(1, 1, 1, 1), CoworkApp.BORDER, 1, 12));
+        add(outputScroll, BorderLayout.CENTER);
     }
 
     /** SOAP call getInvoice, then show the invoice or the error. */
     private void findInvoice() {
         try {
             Invoice i = SoapClient.connect().getInvoice(numberField.getText().trim());
-            output.setForeground(Color.BLACK);
+            output.setForeground(UIManager.getColor("TextArea.foreground"));
             output.setText("Invoice      " + i.getNumber() + "   (issued " + i.getIssuedAt() + ")\n"
                     + "Reservation  #" + i.getReservationId() + "\n"
                     + "Member       " + i.getMemberName() + " <" + i.getMemberEmail() + ">\n"
@@ -62,7 +72,7 @@ public class InvoicePanel extends JPanel {
     }
 
     private void showError(String message) {
-        output.setForeground(new Color(170, 0, 0));
+        output.setForeground(CoworkApp.RED);
         output.setText(message);
         JOptionPane.showMessageDialog(this, message, "Billing error", JOptionPane.ERROR_MESSAGE);
     }
