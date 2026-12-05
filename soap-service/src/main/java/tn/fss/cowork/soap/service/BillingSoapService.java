@@ -18,7 +18,8 @@ import tn.fss.cowork.soap.model.InvoiceRequest;
  *   @WebResult  : name of the result in the XML message
  *   throws BillingFault : the operation can answer with a SOAP Fault
  */
-@WebService(serviceName = "BillingService", portName = "BillingPort",
+// name = the portType in the WSDL; set so the contract keeps "BillingService" even though the Java class is BillingSoapService
+@WebService(name = "BillingService", serviceName = "BillingService", portName = "BillingPort",
         targetNamespace = "http://soap.cowork.fss.tn/")
 public class BillingSoapService {
 
